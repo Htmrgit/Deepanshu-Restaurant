@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LedgerFlow Pro — Purchase & Vendor Ledger Management</title>
+  <style>
+    /* =========================================================================
+       DESIGN SYSTEM & THEME TOKENS (LIGHT & DARK MODE)
+       ========================================================================= */
+    :root {
+      --bg-app: #f4f6fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-sidebar: #0f172a;
+      --bg-sidebar-hover: #1e293b;
+      --bg-sidebar-active: #2563eb;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --text-sidebar: #cbd5e1;
+      --border-color: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.1);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.16);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --sidebar-width: 260px;
+      --topbar-height: 64px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --bg-sidebar: #070b14;
+      --bg-sidebar-hover: #172033;
+      --bg-sidebar-active: #2563eb;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #1f2937;
+      --primary-soft: rgba(37, 99, 235, 0.2);
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      font-size: 14px;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: 14px; }
+    a { color: var(--primary); text-decoration: none; }
+
+    /* =========================================================================
+       UTILITY & COMPONENT CLASSES
+       ========================================================================= */
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); font-size: 12.5px; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-muted { color: var(--text-secondary); }
+    .text-success { color: var(--success); }
+    .text-warning { color: var(--warning); }
+    .text-danger { color: var(--danger); }
+    .fw-600 { font-weight: 600; }
+    .fw-700 { font-weight: 700; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-ghost { background: transparent; color: var(--text-secondary); padding: 6px 10px; }
+    .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: var(--text-primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .badge-paid, .badge-active { background: var(--success-soft); color: var(--success); }
+    .badge-partial { background: var(--warning-soft); color: var(--warning); }
+    .badge-unpaid, .badge-inactive { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .form-control[readonly] { background: var(--bg-subtle); color: var(--text-secondary); }
+
+    /* =========================================================================
+       LOGIN VIEW
+       ========================================================================= */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top right, rgba(37, 99, 235, 0.14), transparent 45%),
+                  var(--bg-app);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      padding: 32px;
+    }
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    /* =========================================================================
+       APP SHELL (SIDEBAR + TOPBAR + MAIN)
+       ========================================================================= */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      color: var(--text-sidebar);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-header {
+      height: var(--topbar-height);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+    }
+    .nav-section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 12px 12px 4px;
+      font-weight: 700;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-sidebar);
+      background: transparent;
+      border: none;
+      width: 100%;
+      text-align: left;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nav-item:hover { background: var(--bg-sidebar-hover); color: #fff; }
+    .nav-item.active { background: var(--bg-sidebar-active); color: #fff; font-weight: 600; }
+    .sidebar-footer {
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      height: var(--topbar-height);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .content-container {
+      padding: 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* =========================================================================
+       KPI CARDS & CHARTS
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+    .kpi-value { font-size: 24px; font-weight: 800; margin-top: 6px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+    .chart-box { width: 100%; overflow-x: auto; padding-top: 10px; }
+
+    /* =========================================================================
+       DATA TABLES & TOOLBARS
+       ========================================================================= */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-subtle); }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       MODALS, GALLERIES & TOASTS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-dialog {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-body { padding: 22px; overflow-y: auto; }
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      background: var(--bg-subtle);
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .photo-card {
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 110px;
+      object-fit: cover;
+      background: #0f172a;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 360px;
+    }
+    .toast {
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-left: 4px solid var(--primary);
+      box-shadow: var(--shadow-lg);
+      border-top: 1px solid var(--border-color);
+      border-right: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 500;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+
+    .global-loader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), #60a5fa, var(--primary));
+      background-size: 200% 100%;
+      animation: loadingBar 1.2s infinite linear;
+      z-index: 90;
+    }
+    @keyframes loadingBar {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .mobile-only { display: none; }
+    @media (max-width: 920px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .mobile-only { display: inline-flex; }
+    }
+
+    /* =========================================================================
+       MOBILE APP MODE (HOME SCREEN BIG ICONS + BOTTOM TAB BAR + NATIVE LOOK)
+       ========================================================================= */
+    body.mobile-mode .sidebar,
+    body.mobile-mode #openSidebarBtn {
+      display: none !important;
+    }
+    body.mobile-mode .main-area {
+      margin-left: 0 !important;
+      padding-bottom: 84px;
+    }
+    body.mobile-mode .topbar {
+      padding: 0 14px;
+      height: 58px;
+    }
+    body.mobile-mode .content-container {
+      padding: 14px;
+      max-width: 560px;
+    }
+    body.mobile-mode .kpi-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    body.mobile-mode .kpi-card {
+      padding: 14px;
+      border-radius: 14px;
+    }
+    body.mobile-mode .kpi-value {
+      font-size: 18px;
+    }
+    body.mobile-mode .charts-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    body.mobile-mode .toolbar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-mode .filter-bar {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    body.mobile-mode .filter-bar .form-control {
+      max-width: 100% !important;
+    }
+
+    /* Mobile Home Screen Big App Launcher Grid */
+    .mobile-home-launcher {
+      display: none;
+    }
+    body.mobile-mode .mobile-home-launcher {
+      display: block;
+      margin-bottom: 18px;
+    }
+    .app-launcher-header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-md);
+    }
+    .app-icon-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 360px) {
+      .app-icon-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .app-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-tile:active {
+      transform: scale(0.95);
+    }
+    .app-tile-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 27px;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.15);
+    }
+    .app-tile-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    /* Mobile Bottom Navigation Bar */
+    .mobile-bottom-nav {
+      display: none;
+    }
+    body.mobile-mode .mobile-bottom-nav {
+      display: flex;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 66px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      z-index: 50;
+      justify-content: space-around;
+      align-items: center;
+      padding: 4px 6px;
+    }
+    .bottom-tab {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 2px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .bottom-tab .tab-ico { font-size: 20px; line-height: 1.1; }
+    .bottom-tab.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* =========================================================================
+       PRINT STYLESHEET (VOUCHERS, RECEIPTS, LEDGERS)
+       ========================================================================= */
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 20px;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="globalLoader" class="global-loader hidden"></div>
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="printArea" class="hidden"></div>
+
+  <!-- =========================================================================
+       AUTHENTICATION / LOGIN SCREEN
+       ========================================================================= -->
+  <section id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-logo" style="margin-bottom: 8px;">
+        <div class="brand-icon">LF</div>
+        <span>LedgerFlow Pro</span>
+      </div>
+      <p class="text-muted" style="margin-bottom: 22px;">
+        Purchase &amp; Vendor Ledger Management Portal
+      </p>
+
+      <form id="loginForm" style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input id="loginUsername" class="form-control" type="text" placeholder="Enter username" autocapitalize="none" autocorrect="off" spellcheck="false" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Passcode</label>
+          <input id="loginPassword" class="form-control" type="password" inputmode="numeric" placeholder="Enter your passcode" autocapitalize="none" autocorrect="off" spellcheck="false" required autocomplete="current-password" />
+        </div>
+        <div id="loginError" class="text-danger hidden" style="font-size: 13px; font-weight: 600;"></div>
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 4px;">
+          Sign In with Passcode
+        </button>
+      </form>
+
+      <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color); text-align: center;">
+        <button type="button" id="openRegisterBtn" class="btn btn-ghost btn-sm">
+          + Create New User Account (Starts Inactive)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       AUTHENTICATED SAAS WORKSPACE
+       ========================================================================= -->
+  <div id="appShell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo" style="font-size: 17px;">
+          <div class="brand-icon" style="width: 30px; height: 30px; font-size: 13px;">LF</div>
+          <span id="sidebarCompanyName">LedgerFlow Pro</span>
+        </div>
+        <button type="button" id="closeSidebarBtn" class="btn btn-ghost mobile-only" style="color: #fff;">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-section-label">Operations</div>
+        <button type="button" class="nav-item active" data-view="dashboard">📊 Dashboard</button>
+        <button type="button" class="nav-item" data-view="purchases">🧾 Purchases &amp; Bills</button>
+        <button type="button" class="nav-item" data-view="vendors">🏢 Vendors</button>
+
+        <div class="nav-section-label admin-only">Finance &amp; Accounting</div>
+        <button type="button" class="nav-item admin-only" data-view="payments">💳 Vendor Payments</button>
+        <button type="button" class="nav-item admin-only" data-view="ledger">📒 Vendor Ledger</button>
+
+        <div class="nav-section-label admin-only">Administration</div>
+        <button type="button" class="nav-item admin-only" data-view="users">👥 Users &amp; Roles</button>
+        <button type="button" class="nav-item admin-only" data-view="settings">⚙ System Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div style="color: #fff; font-weight: 600;" id="sidebarUserName">—</div>
+        <div style="color: #94a3b8; font-size: 11.5px;" id="sidebarUserRole">—</div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button type="button" id="openSidebarBtn" class="btn btn-secondary btn-sm mobile-only">☰</button>
+          <button type="button" id="mobileHomeBackBtn" class="btn btn-secondary btn-sm hidden" title="Back to App Home">🏠 Home</button>
+          <h2 id="pageTitle" style="font-size: 18px; font-weight: 700;">Dashboard</h2>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button type="button" id="refreshViewBtn" class="btn btn-secondary btn-sm" title="Refresh Data">↻</button>
+          <button type="button" id="themeToggleBtn" class="btn btn-secondary btn-sm" title="Toggle Light/Dark Mode">🌓</button>
+          <button type="button" id="logoutBtn" class="btn btn-ghost btn-sm text-danger">Logout</button>
+        </div>
+      </header>
+
+      <main class="content-container">
+        <!-- ===================================================================
+             VIEW 1: DASHBOARD (INCLUDES MOBILE HOME SCREEN LAUNCHER)
+             =================================================================== -->
+        <section id="view-dashboard" class="app-view">
+          <!-- Mobile Home Screen Big Icons Launcher (Auto-active on mobile screens) -->
+          <div class="mobile-home-launcher">
+            <div class="app-launcher-header">
+              <div style="font-size: 12px; opacity: 0.85;">Welcome back,</div>
+              <div style="font-size: 18px; font-weight: 800; margin-top: 2px;" id="mobileLauncherUser">User</div>
+              <div style="font-size: 12px; opacity: 0.85; margin-top: 2px;" id="mobileLauncherCompany">LedgerFlow Pro</div>
+            </div>
+
+            <div class="app-icon-grid">
+              <button type="button" class="app-tile" id="tileQuickNewPurchase">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">➕</div>
+                <span class="app-tile-label">New Purchase</span>
+              </button>
+
+              <button type="button" class="app-tile" data-nav-jump="purchases">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #0284c7, #0369a1);">🧾</div>
+                <span class="app-tile-label">All Bills</span>
+              </button>
+
+              <button type="button" class="app-tile" data-nav-jump="vendors">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #7c3aed, #5b21b6);">🏢</div>
+                <span class="app-tile-label">Vendors</span>
+              </button>
+
+              <button type="button" class="app-tile admin-only" id="tileQuickNewPayment">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #059669, #047857);">💸</div>
+                <span class="app-tile-label">Pay Vendor</span>
+              </button>
+
+              <button type="button" class="app-tile admin-only" data-nav-jump="payments">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #0d9488, #115e59);">💳</div>
+                <span class="app-tile-label">Payments</span>
+              </button>
+
+              <button type="button" class="app-tile admin-only" data-nav-jump="ledger">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #d97706, #b45309);">📒</div>
+                <span class="app-tile-label">Vendor Ledger</span>
+              </button>
+
+              <button type="button" class="app-tile admin-only" data-nav-jump="users">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #db2777, #9d174d);">👥</div>
+                <span class="app-tile-label">Users &amp; Roles</span>
+              </button>
+
+              <button type="button" class="app-tile admin-only" data-nav-jump="settings">
+                <div class="app-tile-icon" style="background: linear-gradient(135deg, #475569, #1e293b);">⚙️</div>
+                <span class="app-tile-label">Settings</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="font-size: 15px;">Monthly Purchases vs Payments (6 Months)</h3>
+                <span class="badge badge-info">Trend</span>
+              </div>
+              <div id="chartMonthly" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="font-size: 15px;">Purchase Distribution by Vendor</h3>
+                <span class="badge badge-info">Top Vendors</span>
+              </div>
+              <div id="chartVendorPurchases" class="chart-box"></div>
+            </div>
+
+            <div class="card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h3 style="font-size: 15px;">Outstanding Vendor Payables</h3>
+                <span class="badge badge-unpaid">Payables</span>
+              </div>
+              <div id="chartVendorOutstanding" class="chart-box"></div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="toolbar">
+                <h3 style="font-size: 15px;">Recent Purchase Records</h3>
+                <button type="button" class="btn btn-secondary btn-sm" data-nav-jump="purchases">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Invoice</th>
+                      <th>Vendor</th>
+                      <th class="text-right">Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentPurchases"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card admin-only">
+              <div class="toolbar">
+                <h3 style="font-size: 15px;">Recent Vendor Payments</h3>
+                <button type="button" class="btn btn-secondary btn-sm" data-nav-jump="payments">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Payment ID</th>
+                      <th>Vendor</th>
+                      <th>Mode</th>
+                      <th class="text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashRecentPayments"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top: 18px;">
+            <h3 style="font-size: 15px; margin-bottom: 12px;">Vendor Outstanding Summary</h3>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Vendor ID</th>
+                    <th>Vendor Name</th>
+                    <th>Status</th>
+                    <th class="text-right">Opening Bal.</th>
+                    <th class="text-right">Total Purchases</th>
+                    <th class="text-right">Total Paid</th>
+                    <th class="text-right">Closing Payable</th>
+                  </tr>
+                </thead>
+                <tbody id="dashVendorSummary"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 2: PURCHASE MANAGEMENT
+             =================================================================== -->
+        <section id="view-purchases" class="app-view hidden">
+          <div class="toolbar">
+            <div class="filter-bar">
+              <input id="purSearchInput" class="form-control" style="max-width: 230px;" placeholder="Search invoice # or item..." />
+              <select id="purVendorFilter" class="form-control" style="max-width: 210px;">
+                <option value="">All Vendors</option>
+              </select>
+              <select id="purStatusFilter" class="form-control" style="max-width: 170px;">
+                <option value="">All Statuses</option>
+                <option value="Unpaid">Unpaid</option>
+                <option value="Partially Paid">Partially Paid</option>
+                <option value="Paid">Paid</option>
+              </select>
+              <input id="purDateFrom" type="date" class="form-control" style="max-width: 155px;" title="From Date" />
+              <input id="purDateTo" type="date" class="form-control" style="max-width: 155px;" title="To Date" />
+            </div>
+            <button type="button" id="openNewPurchaseBtn" class="btn btn-primary">+ New Purchase</button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Purchase ID</th>
+                  <th>Date</th>
+                  <th>Vendor</th>
+                  <th>Invoice #</th>
+                  <th class="text-right">Amount</th>
+                  <th class="text-right">Paid</th>
+                  <th class="text-right">Balance</th>
+                  <th>Status</th>
+                  <th>Files</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="purchasesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 3: VENDOR MANAGEMENT
+             =================================================================== -->
+        <section id="view-vendors" class="app-view hidden">
+          <div class="toolbar">
+            <div class="filter-bar">
+              <input id="vndSearchInput" class="form-control" style="max-width: 280px;" placeholder="Search vendor name, GSTIN, mobile..." />
+              <select id="vndStatusFilter" class="form-control" style="max-width: 160px;">
+                <option value="">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+            <button type="button" id="openNewVendorBtn" class="btn btn-primary admin-only">+ Add Vendor</button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Vendor ID</th>
+                  <th>Vendor Name</th>
+                  <th>Contact / Mobile</th>
+                  <th>GSTIN</th>
+                  <th class="text-right">Opening Bal.</th>
+                  <th class="text-right">Purchases</th>
+                  <th class="text-right">Paid</th>
+                  <th class="text-right">Payable Bal.</th>
+                  <th>Status</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="vendorsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 4: VENDOR PAYMENT MANAGEMENT (ADMIN)
+             =================================================================== -->
+        <section id="view-payments" class="app-view hidden">
+          <div class="toolbar">
+            <div class="filter-bar">
+              <input id="paySearchInput" class="form-control" style="max-width: 240px;" placeholder="Search ref #, vendor, ID..." />
+              <select id="payVendorFilter" class="form-control" style="max-width: 210px;">
+                <option value="">All Vendors</option>
+              </select>
+              <select id="payModeFilter" class="form-control" style="max-width: 170px;">
+                <option value="">All Modes</option>
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <button type="button" id="openNewPaymentBtn" class="btn btn-primary">+ Record Payment</button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Payment ID</th>
+                  <th>Date</th>
+                  <th>Vendor</th>
+                  <th>Against Invoice</th>
+                  <th>Mode</th>
+                  <th>Reference</th>
+                  <th class="text-right">Amount Paid</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 5: VENDOR LEDGER STATEMENT (ADMIN)
+             =================================================================== -->
+        <section id="view-ledger" class="app-view hidden">
+          <div class="card" style="margin-bottom: 18px;">
+            <div class="toolbar" style="margin-bottom: 0;">
+              <div class="filter-bar">
+                <div class="form-group" style="min-width: 230px;">
+                  <label>Select Vendor</label>
+                  <select id="ledgerVendorSelect" class="form-control"></select>
+                </div>
+                <div class="form-group">
+                  <label>From Date</label>
+                  <input id="ledgerStartDate" type="date" class="form-control" />
+                </div>
+                <div class="form-group">
+                  <label>To Date</label>
+                  <input id="ledgerEndDate" type="date" class="form-control" />
+                </div>
+                <div class="form-group" style="align-self: flex-end;">
+                  <button type="button" id="loadLedgerBtn" class="btn btn-primary">Generate Ledger</button>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; align-self: flex-end;">
+                <button type="button" id="exportLedgerCsvBtn" class="btn btn-secondary">⬇ Export CSV</button>
+                <button type="button" id="printLedgerBtn" class="btn btn-secondary">🖨 Print Ledger</button>
+              </div>
+            </div>
+            <p class="text-muted" style="font-size: 12px; margin-top: 12px;">
+              <strong>Accounting Convention:</strong> Vendor Payable Ledger — <em>Purchase Credit (+)</em> increases amount payable to vendor; <em>Payment Debit (−)</em> reduces amount payable. Positive Closing Balance represents net amount payable to the vendor.
+            </p>
+          </div>
+
+          <div id="ledgerSummaryCards" class="kpi-grid"></div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Voucher / Ref</th>
+                  <th>Invoice #</th>
+                  <th>Payment Ref</th>
+                  <th>Description</th>
+                  <th class="text-right">Purchase (Cr +)</th>
+                  <th class="text-right">Payment (Dr −)</th>
+                  <th class="text-right">Running Balance</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 6: USER MANAGEMENT (ADMIN)
+             =================================================================== -->
+        <section id="view-users" class="app-view hidden">
+          <div class="toolbar">
+            <div>
+              <h3 style="font-size: 16px;">Application Users &amp; Role Access</h3>
+              <p class="text-muted" style="font-size: 12.5px;">Manage Admin and Staff credentials with salted SHA-256 password hashing.</p>
+            </div>
+            <button type="button" id="openNewUserBtn" class="btn btn-primary">+ Create User</button>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>User ID</th>
+                  <th>Username</th>
+                  <th>Full Name</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Created At</th>
+                  <th class="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 7: SYSTEM SETTINGS (ADMIN)
+             =================================================================== -->
+        <section id="view-settings" class="app-view hidden">
+          <div class="card" style="max-width: 680px;">
+            <h3 style="font-size: 16px; margin-bottom: 4px;">Organization &amp; Ledger Configuration</h3>
+            <p class="text-muted" style="font-size: 12.5px; margin-bottom: 18px;">
+              Stored in the Google Sheets <span class="mono">SETTINGS</span> tab.
+            </p>
+            <form id="settingsForm" class="form-grid">
+              <div class="form-group">
+                <label for="setCompanyName">Company / Restaurant Name</label>
+                <input id="setCompanyName" class="form-control" type="text" required />
+              </div>
+              <div class="form-group">
+                <label for="setCurrency">Currency Symbol</label>
+                <input id="setCurrency" class="form-control" type="text" maxlength="5" required />
+              </div>
+              <div class="form-group">
+                <label for="setCompanyGstin">Company GSTIN</label>
+                <input id="setCompanyGstin" class="form-control" type="text" />
+              </div>
+              <div class="form-group full">
+                <label for="setCompanyAddress">Business Address (Shown on Print Vouchers)</label>
+                <textarea id="setCompanyAddress" class="form-control" rows="2"></textarea>
+              </div>
+              <div class="form-group full" style="margin-top: 6px;">
+                <button type="submit" class="btn btn-primary" style="width: fit-content;">Save Settings</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <!-- Mobile App Bottom Navigation Bar -->
+      <nav class="mobile-bottom-nav" id="mobileBottomNav">
+        <button type="button" class="bottom-tab active" data-view="dashboard">
+          <span class="tab-ico">🏠</span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="bottom-tab" data-view="purchases">
+          <span class="tab-ico">🧾</span>
+          <span>Bills</span>
+        </button>
+        <button type="button" class="bottom-tab" data-view="vendors">
+          <span class="tab-ico">🏢</span>
+          <span>Vendors</span>
+        </button>
+        <button type="button" class="bottom-tab admin-only" data-view="payments">
+          <span class="tab-ico">💳</span>
+          <span>Payments</span>
+        </button>
+        <button type="button" class="bottom-tab admin-only" data-view="ledger">
+          <span class="tab-ico">📒</span>
+          <span>Ledger</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DIALOG HOST
+       ========================================================================= -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="font-size: 16px; font-weight: 700;">Modal</h3>
+        <button type="button" id="closeModalBtn" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURATION: PASTE YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL BELOW
+     * =========================================================================
+     */
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz9xWm8SlYWnpahbkCDRDfyy_f_ty_ZTleGIKLeOxBxJUjXIpCWye5SENzcwL8xXjM/exec';
+
+    /**
+     * =========================================================================
+     * APPLICATION STATE
+     * =========================================================================
+     */
+    const State = {
+      apiUrl: localStorage.getItem('lf_api_url') || DEFAULT_APPS_SCRIPT_URL,
+      token: localStorage.getItem('lf_token') || '',
+      user: JSON.parse(localStorage.getItem('lf_user') || 'null'),
+      currentView: 'dashboard',
+      currency: '₹',
+      settings: {},
+      vendors: [],
+      purchases: [],
+      payments: [],
+      users: [],
+      dashboard: null,
+      currentLedger: null
+    };
+
+    /**
+     * =========================================================================
+     * CORS-SAFE API CLIENT (GitHub Pages -> Google Apps Script Web App)
+     * Uses text/plain POST to bypass browser OPTIONS preflight restrictions.
+     * =========================================================================
+     */
+    async function apiCall(action, payload = {}, showLoader = true) {
+      if (!State.apiUrl || State.apiUrl.includes('YOUR_DEPLOYMENT_ID')) {
+        throw new Error('Apps Script Web App URL is not configured. Click "Configure Apps Script API URL" on the login screen.');
+      }
+
+      if (showLoader) setLoading(true);
+      try {
+        const response = await fetch(State.apiUrl, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            action: action,
+            token: State.token,
+            payload: payload
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error('HTTP Error ' + response.status + ': Unable to reach Apps Script API.');
+        }
+
+        const data = await response.json();
+        if (!data.ok) {
+          if (data.code === 'UNAUTHORIZED') {
+            forceLogout();
+          }
+          throw new Error(data.error || 'Server returned an unexpected error.');
+        }
+        return data;
+      } finally {
+        if (showLoader) setLoading(false);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * UI HELPERS: TOASTS, LOADERS, MODALS, FORMATTING, ESCAPING
+     * =========================================================================
+     */
+    function setLoading(active) {
+      document.getElementById('globalLoader').classList.toggle('hidden', !active);
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function esc(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtMoney(num) {
+      const n = Number(num || 0);
+      return State.currency + n.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function statusBadge(status) {
+      const s = String(status || '').toLowerCase();
+      if (s === 'paid' || s === 'active') return `<span class="badge badge-paid">${esc(status)}</span>`;
+      if (s === 'partially paid') return `<span class="badge badge-partial">${esc(status)}</span>`;
+      return `<span class="badge badge-unpaid">${esc(status)}</span>`;
+    }
+
+    function openModal({ title, bodyHtml, footerHtml = '' }) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalFooter').innerHTML = footerHtml;
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+      document.getElementById('modalBody').innerHTML = '';
+      document.getElementById('modalFooter').innerHTML = '';
+    }
+
+    function fileToBase64Object(file) {
+      return new Promise((resolve, reject) => {
+        if (file.size > 10 * 1024 * 1024) {
+          reject(new Error(`File "${file.name}" exceeds the 10 MB size limit.`));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          resolve({
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            fileSize: file.size,
+            base64Data: reader.result
+          });
+        };
+        reader.onerror = () => reject(new Error('Failed to read file: ' + file.name));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * AUTHENTICATION & SESSION BOOTSTRAP
+     * =========================================================================
+     */
+    function applyRoleVisibility() {
+      const isAdmin = State.user && State.user.role === 'Admin';
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin);
+      });
+    }
+
+    function syncResponsiveDeviceLayout() {
+      const isMobileDevice = window.innerWidth <= 768;
+      document.body.classList.toggle('mobile-mode', isMobileDevice);
+      updateMobileHomeBackButton();
+    }
+
+    function updateMobileHomeBackButton() {
+      const isMobile = document.body.classList.contains('mobile-mode');
+      const backBtn = document.getElementById('mobileHomeBackBtn');
+      if (backBtn) {
+        backBtn.classList.toggle('hidden', !(isMobile && State.currentView !== 'dashboard'));
+      }
+    }
+
+    function forceLogout() {
+      State.token = '';
+      State.user = null;
+      localStorage.removeItem('lf_token');
+      localStorage.removeItem('lf_user');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    async function enterWorkspace() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      document.getElementById('sidebarUserName').textContent = State.user.fullName;
+      document.getElementById('sidebarUserRole').textContent = `${State.user.role} (@${State.user.username})`;
+      const mUser = document.getElementById('mobileLauncherUser');
+      if (mUser) mUser.textContent = `${State.user.fullName} (${State.user.role})`;
+      applyRoleVisibility();
+
+      try {
+        const setRes = await apiCall('getSettings', {}, false);
+        State.settings = setRes.settings || {};
+        if (State.settings.CURRENCY_SYMBOL && State.settings.CURRENCY_SYMBOL.value) {
+          State.currency = State.settings.CURRENCY_SYMBOL.value;
+        }
+        if (State.settings.COMPANY_NAME && State.settings.COMPANY_NAME.value) {
+          document.getElementById('sidebarCompanyName').textContent = State.settings.COMPANY_NAME.value;
+          const mComp = document.getElementById('mobileLauncherCompany');
+          if (mComp) mComp.textContent = State.settings.COMPANY_NAME.value;
+        }
+      } catch (e) {
+        console.warn('Settings load warning:', e.message);
+      }
+
+      navigateTo('dashboard');
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGATION ROUTER
+     * =========================================================================
+     */
+    const VIEW_TITLES = {
+      dashboard: 'Executive Dashboard',
+      purchases: 'Purchase & Bill Management',
+      vendors: 'Vendor Directory',
+      payments: 'Vendor Payments',
+      ledger: 'Vendor Ledger Statement',
+      users: 'User & Role Management',
+      settings: 'System Settings'
+    };
+
+    async function navigateTo(viewName) {
+      if (['payments', 'ledger', 'users', 'settings'].includes(viewName) && State.user.role !== 'Admin') {
+        showToast('Administrator privileges required.', 'error');
+        return;
+      }
+
+      State.currentView = viewName;
+      document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+      document.getElementById('view-' + viewName).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      document.querySelectorAll('.bottom-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+      document.getElementById('pageTitle').textContent = VIEW_TITLES[viewName] || 'Dashboard';
+      document.getElementById('sidebar').classList.remove('open');
+      updateMobileHomeBackButton();
+
+      try {
+        if (viewName === 'dashboard') await loadDashboardView();
+        if (viewName === 'purchases') await loadPurchasesView();
+        if (viewName === 'vendors') await loadVendorsView();
+        if (viewName === 'payments') await loadPaymentsView();
+        if (viewName === 'ledger') await loadLedgerView();
+        if (viewName === 'users') await loadUsersView();
+        if (viewName === 'settings') await loadSettingsView();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * DASHBOARD & INTERACTIVE SVG CHARTS
+     * =========================================================================
+     */
+    async function loadDashboardView() {
+      const res = await apiCall('getDashboard');
+      State.dashboard = res;
+      const k = res.kpis;
+      const isAdmin = State.user.role === 'Admin';
+
+      const kpiHtml = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Purchase Amount</div>
+          <div class="kpi-value">${fmtMoney(k.totalPurchaseAmount)}</div>
+          <div class="kpi-sub">${k.totalBills} recorded bills</div>
+        </div>
+        ${isAdmin ? `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Paid Amount</div>
+          <div class="kpi-value text-success">${fmtMoney(k.totalPaidAmount)}</div>
+          <div class="kpi-sub">Disbursed to vendors</div>
+        </div>` : ''}
+        <div class="kpi-card">
+          <div class="kpi-label">Total Outstanding Balance</div>
+          <div class="kpi-value text-danger">${fmtMoney(k.totalOutstanding)}</div>
+          <div class="kpi-sub">Net payable balance</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">This Month's Purchases</div>
+          <div class="kpi-value">${fmtMoney(k.monthPurchases)}</div>
+          <div class="kpi-sub">Today: ${fmtMoney(k.todaysPurchases)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Vendors</div>
+          <div class="kpi-value">${k.totalVendors}</div>
+          <div class="kpi-sub">${k.activeVendors} active suppliers</div>
+        </div>
+      `;
+      document.getElementById('dashboardKpis').innerHTML = kpiHtml;
+
+      renderMonthlyChart(res.charts.monthlyTrend);
+      renderHorizontalBarChart('chartVendorPurchases', res.charts.vendorPurchases, 'name', 'amount', '#2563eb');
+      renderHorizontalBarChart('chartVendorOutstanding', res.charts.vendorOutstanding, 'Vendor_Name', 'Outstanding', '#dc2626');
+
+      // Recent Purchases
+      const rpBody = document.getElementById('dashRecentPurchases');
+      rpBody.innerHTML = res.recentPurchases.length ? res.recentPurchases.map(p => `
+        <tr>
+          <td>${esc(p.Purchase_Date)}</td>
+          <td class="mono">${esc(p.Invoice_No)}</td>
+          <td>${esc(p.Vendor_Name)}</td>
+          <td class="text-right fw-600">${fmtMoney(p.Amount)}</td>
+          <td>${statusBadge(p.Payment_Status)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="5" class="text-center text-muted">No recent purchases</td></tr>`;
+
+      // Recent Payments
+      if (isAdmin) {
+        const payBody = document.getElementById('dashRecentPayments');
+        payBody.innerHTML = res.recentPayments.length ? res.recentPayments.map(pay => `
+          <tr>
+            <td>${esc(pay.Payment_Date)}</td>
+            <td class="mono">${esc(pay.Payment_ID)}</td>
+            <td>${esc(pay.Vendor_Name)}</td>
+            <td>${esc(pay.Payment_Mode)}</td>
+            <td class="text-right fw-600 text-success">${fmtMoney(pay.Payment_Amount)}</td>
+          </tr>
+        `).join('') : `<tr><td colspan="5" class="text-center text-muted">No recent payments</td></tr>`;
+      }
+
+      // Vendor Summary
+      const vsBody = document.getElementById('dashVendorSummary');
+      vsBody.innerHTML = res.vendorSummary.length ? res.vendorSummary.map(v => `
+        <tr>
+          <td class="mono">${esc(v.Vendor_ID)}</td>
+          <td class="fw-600">${esc(v.Vendor_Name)}</td>
+          <td>${statusBadge(v.Status)}</td>
+          <td class="text-right">${fmtMoney(v.Opening_Balance)}</td>
+          <td class="text-right">${fmtMoney(v.Total_Purchased)}</td>
+          <td class="text-right text-success">${fmtMoney(v.Total_Paid)}</td>
+          <td class="text-right fw-700 ${v.Outstanding > 0 ? 'text-danger' : ''}">${fmtMoney(v.Outstanding)}</td>
+        </tr>
+      `).join('') : `<tr><td colspan="7" class="text-center text-muted">No vendor data available</td></tr>`;
+    }
+
+    function renderMonthlyChart(data) {
+      const container = document.getElementById('chartMonthly');
+      if (!data || !data.length) {
+        container.innerHTML = '<div class="empty-state">No monthly data</div>';
+        return;
+      }
+      const maxVal = Math.max(100, ...data.flatMap(d => [d.purchases, d.payments]));
+      const w = 480, h = 210, padL = 55, padB = 30, padT = 18;
+      const chartH = h - padB - padT;
+      const groupW = (w - padL - 20) / data.length;
+
+      let bars = '';
+      data.forEach((d, idx) => {
+        const x0 = padL + idx * groupW + 8;
+        const barW = Math.max(10, (groupW - 22) / 2);
+        const hPur = (d.purchases / maxVal) * chartH;
+        const hPay = (d.payments / maxVal) * chartH;
+
+        bars += `
+          <rect x="${x0}" y="${padT + chartH - hPur}" width="${barW}" height="${hPur}" rx="3" fill="#2563eb">
+            <title>${d.month} Purchases: ${fmtMoney(d.purchases)}</title>
+          </rect>
+          <rect x="${x0 + barW + 4}" y="${padT + chartH - hPay}" width="${barW}" height="${hPay}" rx="3" fill="#10b981">
+            <title>${d.month} Payments: ${fmtMoney(d.payments)}</title>
+          </rect>
+          <text x="${x0 + barW}" y="${h - 10}" font-size="10" fill="currentColor" opacity="0.7" text-anchor="middle">${d.month.slice(2)}</text>
+        `;
+      });
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="width: 100%; height: auto;">
+          <line x1="${padL}" y1="${padT + chartH}" x2="${w - 10}" y2="${padT + chartH}" stroke="currentColor" opacity="0.2" />
+          <text x="${padL - 6}" y="${padT + 8}" font-size="10" fill="currentColor" opacity="0.65" text-anchor="end">${Math.round(maxVal / 1000)}k</text>
+          <text x="${padL - 6}" y="${padT + chartH}" font-size="10" fill="currentColor" opacity="0.65" text-anchor="end">0</text>
+          ${bars}
+        </svg>
+        <div style="display:flex; gap:16px; font-size:12px; margin-top:4px; justify-content:center;">
+          <span><span style="display:inline-block;width:10px;height:10px;background:#2563eb;border-radius:2px;"></span> Purchases</span>
+          <span><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:2px;"></span> Payments</span>
+        </div>
+      `;
+    }
+
+    function renderHorizontalBarChart(containerId, rows, labelKey, valKey, color) {
+      const container = document.getElementById(containerId);
+      if (!rows || !rows.length) {
+        container.innerHTML = '<div class="empty-state" style="padding:24px;">No data to visualize</div>';
+        return;
+      }
+      const maxVal = Math.max(1, ...rows.map(r => Number(r[valKey] || 0)));
+      container.innerHTML = rows.map(r => {
+        const val = Number(r[valKey] || 0);
+        const pct = Math.min(100, Math.round((val / maxVal) * 100));
+        return `
+          <div style="margin-bottom: 10px;">
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+              <span class="fw-600" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%;">${esc(r[labelKey])}</span>
+              <span class="mono">${fmtMoney(val)}</span>
+            </div>
+            <div style="height:8px; background:var(--bg-subtle); border-radius:99px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:${color}; border-radius:99px;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * PURCHASE MANAGEMENT (LIST, CREATE, EDIT, ATTACHMENTS, PRINT)
+     * =========================================================================
+     */
+    async function loadPurchasesView() {
+      const [purRes, vndRes] = await Promise.all([
+        apiCall('getPurchases'),
+        apiCall('getVendors', {}, false)
+      ]);
+      State.purchases = purRes.purchases || [];
+      State.vendors = vndRes.vendors || [];
+
+      const vSelect = document.getElementById('purVendorFilter');
+      const prevVal = vSelect.value;
+      vSelect.innerHTML = '<option value="">All Vendors</option>' +
+        State.vendors.map(v => `<option value="${esc(v.Vendor_ID)}">${esc(v.Vendor_Name)}</option>`).join('');
+      vSelect.value = prevVal;
+
+      renderPurchasesTable();
+    }
+
+    function renderPurchasesTable() {
+      const search = document.getElementById('purSearchInput').value.trim().toLowerCase();
+      const vendorId = document.getElementById('purVendorFilter').value;
+      const status = document.getElementById('purStatusFilter').value;
+      const dateFrom = document.getElementById('purDateFrom').value;
+      const dateTo = document.getElementById('purDateTo').value;
+      const isAdmin = State.user.role === 'Admin';
+
+      const filtered = State.purchases.filter(p => {
+        if (vendorId && p.Vendor_ID !== vendorId) return false;
+        if (status && p.Payment_Status !== status) return false;
+        if (dateFrom && p.Purchase_Date < dateFrom) return false;
+        if (dateTo && p.Purchase_Date > dateTo) return false;
+        if (search) {
+          const hay = `${p.Purchase_ID} ${p.Invoice_No} ${p.Vendor_Name} ${p.Description}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('purchasesTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No purchase records match your filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => `
+        <tr>
+          <td class="mono">${esc(p.Purchase_ID)}</td>
+          <td>${esc(p.Purchase_Date)}</td>
+          <td class="fw-600">${esc(p.Vendor_Name)}</td>
+          <td class="mono">${esc(p.Invoice_No)}</td>
+          <td class="text-right fw-600">${fmtMoney(p.Amount)}</td>
+          <td class="text-right text-success">${fmtMoney(p.Paid_Amount)}</td>
+          <td class="text-right ${p.Balance_Amount > 0 ? 'text-danger fw-600' : ''}">${fmtMoney(p.Balance_Amount)}</td>
+          <td>${statusBadge(p.Payment_Status)}</td>
+          <td>
+            ${p.Invoice_File_ID ? '<span class="badge badge-info">📄 Inv</span>' : ''}
+            ${p.Photo_Count > 0 ? `<span class="badge badge-active">📷 ${p.Photo_Count}</span>` : ''}
+          </td>
+          <td class="text-right" style="white-space:nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openPurchaseDetailModal('${esc(p.Purchase_ID)}')">View / Files</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openPurchaseFormModal('${esc(p.Purchase_ID)}')">Edit</button>
+            ${isAdmin ? `<button type="button" class="btn btn-ghost btn-sm text-danger" onclick="deletePurchase('${esc(p.Purchase_ID)}')">Del</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openPurchaseFormModal(purchaseId = '') {
+      const existing = purchaseId ? State.purchases.find(p => p.Purchase_ID === purchaseId) : null;
+      const activeVendors = State.vendors.filter(v => v.Status === 'Active' || (existing && v.Vendor_ID === existing.Vendor_ID));
+
+      const vendorOptions = activeVendors.map(v =>
+        `<option value="${esc(v.Vendor_ID)}" ${existing && existing.Vendor_ID === v.Vendor_ID ? 'selected' : ''}>${esc(v.Vendor_Name)} (${esc(v.Vendor_ID)})</option>`
+      ).join('');
+
+      openModal({
+        title: existing ? `Edit Purchase (${existing.Purchase_ID})` : 'Record New Purchase',
+        bodyHtml: `
+          <form id="purchaseModalForm" class="form-grid">
+            <div class="form-group">
+              <label>Purchase Date *</label>
+              <input id="fPurDate" type="date" class="form-control" value="${existing ? esc(existing.Purchase_Date) : todayISO()}" required />
+            </div>
+            <div class="form-group">
+              <label>Vendor *</label>
+              <select id="fPurVendor" class="form-control" required>
+                <option value="">-- Select Vendor --</option>
+                ${vendorOptions}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Invoice Number *</label>
+              <input id="fPurInvNo" type="text" class="form-control" value="${existing ? esc(existing.Invoice_No) : ''}" placeholder="e.g. INV-2026-089" required />
+            </div>
+            <div class="form-group">
+              <label>Invoice Date *</label>
+              <input id="fPurInvDate" type="date" class="form-control" value="${existing ? esc(existing.Invoice_Date) : todayISO()}" required />
+            </div>
+            <div class="form-group">
+              <label>Purchase Amount (${esc(State.currency)}) *</label>
+              <input id="fPurAmount" type="number" step="0.01" min="0.01" class="form-control" value="${existing ? existing.Amount : ''}" required />
+            </div>
+            <div class="form-group">
+              <label>Received By</label>
+              <input id="fPurReceivedBy" type="text" class="form-control" value="${existing ? esc(existing.Received_By) : esc(State.user.fullName)}" />
+            </div>
+            <div class="form-group full">
+              <label>Description / Item Details</label>
+              <textarea id="fPurDesc" class="form-control" rows="2" placeholder="Enter item details or purchase notes...">${existing ? esc(existing.Description) : ''}</textarea>
+            </div>
+            <div class="form-group">
+              <label>Upload Invoice (PDF / Image, max 10MB)</label>
+              <input id="fPurInvoiceFile" type="file" accept=".pdf,image/jpeg,image/png,image/webp" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label>Upload Goods Photos (Multiple allowed)</label>
+              <input id="fPurGoodsPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="form-control" />
+            </div>
+          </form>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="button" id="submitPurchaseBtn" class="btn btn-primary">Save Purchase</button>
+        `
+      });
+
+      document.getElementById('submitPurchaseBtn').onclick = async () => {
+        const btn = document.getElementById('submitPurchaseBtn');
+        btn.disabled = true;
+        try {
+          const payload = {
+            Purchase_ID: existing ? existing.Purchase_ID : '',
+            Purchase_Date: document.getElementById('fPurDate').value,
+            Vendor_ID: document.getElementById('fPurVendor').value,
+            Invoice_No: document.getElementById('fPurInvNo').value.trim(),
+            Invoice_Date: document.getElementById('fPurInvDate').value,
+            Amount: parseFloat(document.getElementById('fPurAmount').value),
+            Received_By: document.getElementById('fPurReceivedBy').value.trim(),
+            Description: document.getElementById('fPurDesc').value.trim()
+          };
+
+          const saveRes = await apiCall('savePurchase', payload);
+          const targetPurchaseId = saveRes.purchaseId;
+
+          // Upload invoice if selected
+          const invInput = document.getElementById('fPurInvoiceFile');
+          if (invInput.files && invInput.files[0]) {
+            showToast('Uploading invoice to Google Drive...', 'info');
+            const invFileObj = await fileToBase64Object(invInput.files[0]);
+            await apiCall('uploadInvoice', { purchaseId: targetPurchaseId, file: invFileObj });
+          }
+
+          // Upload goods photos if selected
+          const photoInput = document.getElementById('fPurGoodsPhotos');
+          if (photoInput.files && photoInput.files.length > 0) {
+            showToast(`Uploading ${photoInput.files.length} goods photo(s)...`, 'info');
+            const photoObjs = [];
+            for (const f of photoInput.files) {
+              photoObjs.push(await fileToBase64Object(f));
+            }
+            await apiCall('uploadGoodsPhotos', { purchaseId: targetPurchaseId, files: photoObjs });
+          }
+
+          showToast(saveRes.message || 'Purchase Bill Added Successfully!', 'success');
+
+          // Trigger WhatsApp Web message to +919910109626 on new purchase entry
+          if (!existing) {
+            const selectedVendor = State.vendors.find(v => v.Vendor_ID === payload.Vendor_ID);
+            const vendorLabel = selectedVendor ? selectedVendor.Vendor_Name : payload.Vendor_ID;
+            const waText = [
+              `🧾 *New Purchase Bill Added*`,
+              `*Purchase ID:* ${targetPurchaseId}`,
+              `*Vendor:* ${vendorLabel}`,
+              `*Invoice No:* ${payload.Invoice_No}`,
+              `*Invoice Date:* ${payload.Invoice_Date}`,
+              `*Amount:* ${fmtMoney(payload.Amount)}`,
+              `*Received By:* ${payload.Received_By || State.user.fullName}`,
+              payload.Description ? `*Details:* ${payload.Description}` : ''
+            ].filter(Boolean).join('\n');
+
+            const waUrl = `https://wa.me/919910109626?text=${encodeURIComponent(waText)}`;
+            window.open(waUrl, '_blank', 'noopener');
+          }
+
+          closeModal();
+          await loadPurchasesView();
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      };
+    }
+
+    async function openPurchaseDetailModal(purchaseId) {
+      try {
+        const res = await apiCall('getPurchaseDetails', { purchaseId });
+        const p = res.purchase;
+        const isAdmin = State.user.role === 'Admin';
+
+        const photosHtml = res.photos.length ? `
+          <div class="photo-grid">
+            ${res.photos.map(ph => `
+              <div class="photo-card">
+                <a href="${esc(ph.Drive_URL)}" target="_blank" rel="noopener">
+                  <img src="${esc(ph.Thumbnail_URL)}" alt="${esc(ph.File_Name)}" />
+                </a>
+                <div style="padding: 6px 8px; display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                  <a href="${esc(ph.Drive_URL)}" target="_blank" rel="noopener" style="font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Open</a>
+                  ${isAdmin ? `<button type="button" class="btn btn-ghost btn-sm text-danger" style="padding:2px 5px;font-size:11px;" onclick="deletePhotoAttachment('${esc(ph.Image_ID)}', '${esc(p.Purchase_ID)}')">✕</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p class="text-muted" style="font-size:13px;">No goods photos attached yet.</p>';
+
+        openModal({
+          title: `Purchase Voucher — ${p.Purchase_ID}`,
+          bodyHtml: `
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:16px; padding:14px; background:var(--bg-subtle); border-radius:8px;">
+              <div><span class="text-muted" style="font-size:12px;">Vendor</span><div class="fw-700">${esc(p.Vendor_Name)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Invoice No / Date</span><div class="mono fw-600">${esc(p.Invoice_No)} (${esc(p.Invoice_Date)})</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Purchase Date</span><div>${esc(p.Purchase_Date)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Status</span><div>${statusBadge(p.Payment_Status)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Total Amount</span><div class="fw-700">${fmtMoney(p.Amount)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Paid Amount</span><div class="text-success fw-600">${fmtMoney(p.Paid_Amount)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Balance Due</span><div class="text-danger fw-700">${fmtMoney(p.Balance_Amount)}</div></div>
+              <div><span class="text-muted" style="font-size:12px;">Received By</span><div>${esc(p.Received_By)}</div></div>
+            </div>
+            <div style="margin-bottom:16px;">
+              <strong>Description:</strong>
+              <p class="text-muted">${esc(p.Description || 'No description provided.')}</p>
+            </div>
+
+            <div style="margin-bottom:18px; padding-top:14px; border-top:1px solid var(--border-color);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Invoice Document</strong>
+                ${res.invoice ? `<a href="${esc(res.invoice.driveUrl)}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">↗ Open Invoice in Drive</a>` : '<span class="text-muted">Not uploaded</span>'}
+              </div>
+            </div>
+
+            <div style="padding-top:14px; border-top:1px solid var(--border-color);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>Goods Photos (${res.photos.length})</strong>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                  + Add More Photos
+                  <input type="file" accept="image/*" multiple class="hidden" onchange="quickUploadMorePhotos(event, '${esc(p.Purchase_ID)}')" />
+                </label>
+              </div>
+              ${photosHtml}
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-secondary" onclick="printPurchaseVoucher('${esc(p.Purchase_ID)}')">🖨 Print Purchase</button>
+            <button type="button" class="btn btn-primary" onclick="closeModal()">Close</button>
+          `
+        });
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function quickUploadMorePhotos(event, purchaseId) {
+      const files = event.target.files;
+      if (!files || !files.length) return;
+      try {
+        const photoObjs = [];
+        for (const f of files) photoObjs.push(await fileToBase64Object(f));
+        await apiCall('uploadGoodsPhotos', { purchaseId, files: photoObjs });
+        showToast('Goods photos uploaded!', 'success');
+        await openPurchaseDetailModal(purchaseId);
+        await loadPurchasesView();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deletePhotoAttachment(imageId, purchaseId) {
+      if (!confirm('Delete this goods photo permanently from Google Drive and Sheets?')) return;
+      try {
+        await apiCall('deleteAttachment', { imageId });
+        showToast('Photo removed.', 'success');
+        await openPurchaseDetailModal(purchaseId);
+        await loadPurchasesView();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function deletePurchase(purchaseId) {
+      if (!confirm(`Are you sure you want to delete Purchase ${purchaseId}? Linked Drive files will also be trashed.`)) return;
+      try {
+        await apiCall('deletePurchase', { purchaseId });
+        showToast('Purchase deleted.', 'success');
+        await loadPurchasesView();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function printPurchaseVoucher(purchaseId) {
+      const p = State.purchases.find(x => x.Purchase_ID === purchaseId);
+      if (!p) return;
+      const compName = (State.settings.COMPANY_NAME && State.settings.COMPANY_NAME.value) || 'Purchase Voucher';
+      const printArea = document.getElementById('printArea');
+      printArea.classList.remove('hidden');
+      printArea.innerHTML = `
+        <div style="border:2px solid #000; padding:24px; font-family: sans-serif;">
+          <h2 style="margin-bottom:4px;">${esc(compName)}</h2>
+          <p style="margin-bottom:18px; color:#444;">PURCHASE RECORD VOUCHER</p>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+            <tr><td><strong>Purchase ID:</strong> ${esc(p.Purchase_ID)}</td><td><strong>Purchase Date:</strong> ${esc(p.Purchase_Date)}</td></tr>
+            <tr><td><strong>Vendor:</strong> ${esc(p.Vendor_Name)} (${esc(p.Vendor_ID)})</td><td><strong>Invoice No:</strong> ${esc(p.Invoice_No)}</td></tr>
+            <tr><td><strong>Invoice Date:</strong> ${esc(p.Invoice_Date)}</td><td><strong>Received By:</strong> ${esc(p.Received_By)}</td></tr>
+          </table>
+          <p><strong>Description:</strong> ${esc(p.Description || '-')}</p>
+          <hr style="margin:16px 0;" />
+          <table style="width:100%; border-collapse:collapse;">
+            <tr><td><strong>Total Bill Amount:</strong></td><td style="text-align:right;">${fmtMoney(p.Amount)}</td></tr>
+            <tr><td><strong>Paid Amount:</strong></td><td style="text-align:right;">${fmtMoney(p.Paid_Amount)}</td></tr>
+            <tr><td><strong>Balance Payable:</strong></td><td style="text-align:right;"><strong>${fmtMoney(p.Balance_Amount)}</strong></td></tr>
+          </table>
+        </div>
+      `;
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * VENDOR MANAGEMENT
+     * =========================================================================
+     */
+    async function loadVendorsView() {
+      const res = await apiCall('getVendors');
+      State.vendors = res.vendors || [];
+      renderVendorsTable();
+    }
+
+    function renderVendorsTable() {
+      const q = document.getElementById('vndSearchInput').value.trim().toLowerCase();
+      const status = document.getElementById('vndStatusFilter').value;
+      const isAdmin = State.user.role === 'Admin';
+
+      const filtered = State.vendors.filter(v => {
+        if (status && v.Status !== status) return false;
+        if (q) {
+          const hay = `${v.Vendor_ID} ${v.Vendor_Name} ${v.GSTIN} ${v.Mobile} ${v.Contact_Person}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('vendorsTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No vendors found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(v => `
+        <tr>
+          <td class="mono">${esc(v.Vendor_ID)}</td>
+          <td class="fw-600">${esc(v.Vendor_Name)}</td>
+          <td>${esc(v.Contact_Person || '-')}<br><span class="text-muted" style="font-size:12px;">${esc(v.Mobile || '')}</span></td>
+          <td class="mono">${esc(v.GSTIN || '-')}</td>
+          <td class="text-right">${fmtMoney(v.Opening_Balance)}</td>
+          <td class="text-right">${fmtMoney(v.Total_Purchased)}</td>
+          <td class="text-right text-success">${fmtMoney(v.Total_Paid)}</td>
+          <td class="text-right fw-700 ${v.Current_Balance > 0 ? 'text-danger' : ''}">${fmtMoney(v.Current_Balance)}</td>
+          <td>${statusBadge(v.Status)}</td>
+          <td class="text-right" style="white-space:nowrap;">
+            ${isAdmin ? `
+              <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToVendorLedger('${esc(v.Vendor_ID)}')">Ledger</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="openVendorFormModal('${esc(v.Vendor_ID)}')">Edit</button>
+            ` : '<span class="text-muted" style="font-size:12px;">View Only</span>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openVendorFormModal(vendorId = '') {
+      const existing = vendorId ? State.vendors.find(v => v.Vendor_ID === vendorId) : null;
+
+      openModal({
+        title: existing ? `Edit Vendor (${existing.Vendor_ID})` : 'Add New Vendor',
+        bodyHtml: `
+          <form id="vendorModalForm" class="form-grid">
+            <div class="form-group">
+              <label>Vendor Name *</label>
+              <input id="fVndName" class="form-control" value="${existing ? esc(existing.Vendor_Name) : ''}" required />
+            </div>
+            <div class="form-group">
+              <label>Contact Person</label>
+              <input id="fVndContact" class="form-control" value="${existing ? esc(existing.Contact_Person) : ''}" />
+            </div>
+            <div class="form-group">
+              <label>Mobile Number</label>
+              <input id="fVndMobile" class="form-control" value="${existing ? esc(existing.Mobile) : ''}" />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input id="fVndEmail" type="email" class="form-control" value="${existing ? esc(existing.Email) : ''}" />
+            </div>
+            <div class="form-group">
+              <label>GSTIN (15-Character)</label>
+              <input id="fVndGstin" class="form-control mono" maxlength="15" value="${existing ? esc(existing.GSTIN) : ''}" placeholder="22AAAAA0000A1Z5" />
+            </div>
+            <div class="form-group">
+              <label>Opening Payable Balance (${esc(State.currency)})</label>
+              <input id="fVndOpening" type="number" step="0.01" class="form-control" value="${existing ? existing.Opening_Balance : 0}" />
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="fVndStatus" class="form-control">
+                <option value="Active" ${!existing || existing.Status === 'Active' ? 'selected' : ''}>Active</option>
+                <option value="Inactive" ${existing && existing.Status === 'Inactive' ? 'selected' : ''}>Inactive</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Address</label>
+              <textarea id="fVndAddress" class="form-control" rows="2">${existing ? esc(existing.Address) : ''}</textarea>
+            </div>
+          </form>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="button" id="submitVendorBtn" class="btn btn-primary">Save Vendor</button>
+        `
+      });
+
+      document.getElementById('submitVendorBtn').onclick = async () => {
+        const btn = document.getElementById('submitVendorBtn');
+        btn.disabled = true;
+        try {
+          const res = await apiCall('saveVendor', {
+            Vendor_ID: existing ? existing.Vendor_ID : '',
+            Vendor_Name: document.getElementById('fVndName').value.trim(),
+            Contact_Person: document.getElementById('fVndContact').value.trim(),
+            Mobile: document.getElementById('fVndMobile').value.trim(),
+            Email: document.getElementById('fVndEmail').value.trim(),
+            GSTIN: document.getElementById('fVndGstin').value.trim(),
+            Opening_Balance: parseFloat(document.getElementById('fVndOpening').value || 0),
+            Status: document.getElementById('fVndStatus').value,
+            Address: document.getElementById('fVndAddress').value.trim()
+          });
+          showToast(res.message, 'success');
+          closeModal();
+          await loadVendorsView();
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      };
+    }
+
+    function jumpToVendorLedger(vendorId) {
+      navigateTo('ledger').then(() => {
+        document.getElementById('ledgerVendorSelect').value = vendorId;
+        loadLedgerReport();
+      });
+    }
+
+    /**
+     * =========================================================================
+     * VENDOR PAYMENTS (ADMIN)
+     * =========================================================================
+     */
+    async function loadPaymentsView() {
+      const [payRes, vndRes, purRes] = await Promise.all([
+        apiCall('getPayments'),
+        apiCall('getVendors', {}, false),
+        apiCall('getPurchases', {}, false)
+      ]);
+      State.payments = payRes.payments || [];
+      State.vendors = vndRes.vendors || [];
+      State.purchases = purRes.purchases || [];
+
+      const vFilter = document.getElementById('payVendorFilter');
+      vFilter.innerHTML = '<option value="">All Vendors</option>' +
+        State.vendors.map(v => `<option value="${esc(v.Vendor_ID)}">${esc(v.Vendor_Name)}</option>`).join('');
+
+      renderPaymentsTable();
+    }
+
+    function renderPaymentsTable() {
+      const q = document.getElementById('paySearchInput').value.trim().toLowerCase();
+      const vendorId = document.getElementById('payVendorFilter').value;
+      const mode = document.getElementById('payModeFilter').value;
+
+      const filtered = State.payments.filter(pay => {
+        if (vendorId && pay.Vendor_ID !== vendorId) return false;
+        if (mode && pay.Payment_Mode !== mode) return false;
+        if (q) {
+          const hay = `${pay.Payment_ID} ${pay.Vendor_Name} ${pay.Transaction_Reference} ${pay.Invoice_No}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('paymentsTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No payment records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(pay => `
+        <tr>
+          <td class="mono">${esc(pay.Payment_ID)}</td>
+          <td>${esc(pay.Payment_Date)}</td>
+          <td class="fw-600">${esc(pay.Vendor_Name)}</td>
+          <td class="mono">${esc(pay.Invoice_No)}</td>
+          <td>${esc(pay.Payment_Mode)}</td>
+          <td class="mono">${esc(pay.Transaction_Reference || '-')}</td>
+          <td class="text-right fw-700 text-success">${fmtMoney(pay.Payment_Amount)}</td>
+          <td class="text-right" style="white-space:nowrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="printPaymentReceipt('${esc(pay.Payment_ID)}')">Receipt</button>
+            <button type="button" class="btn btn-ghost btn-sm text-danger" onclick="deletePayment('${esc(pay.Payment_ID)}')">Del</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openPaymentFormModal() {
+      const vendorOpts = State.vendors.map(v =>
+        `<option value="${esc(v.Vendor_ID)}">${esc(v.Vendor_Name)} (Bal: ${fmtMoney(v.Current_Balance)})</option>`
+      ).join('');
+
+      openModal({
+        title: 'Record Vendor Payment',
+        bodyHtml: `
+          <form id="paymentModalForm" class="form-grid">
+            <div class="form-group">
+              <label>Vendor *</label>
+              <select id="fPayVendor" class="form-control" required>
+                <option value="">-- Select Vendor --</option>
+                ${vendorOpts}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Purchase Invoice (Optional for Opening Bal.)</label>
+              <select id="fPayPurchase" class="form-control">
+                <option value="">-- Against Opening / General Balance --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Payment Date *</label>
+              <input id="fPayDate" type="date" class="form-control" value="${todayISO()}" required />
+            </div>
+            <div class="form-group">
+              <label>Payment Amount (${esc(State.currency)}) *</label>
+              <input id="fPayAmount" type="number" step="0.01" min="0.01" class="form-control" required />
+              <small id="fPayMaxHint" class="text-muted"></small>
+            </div>
+            <div class="form-group">
+              <label>Payment Mode *</label>
+              <select id="fPayMode" class="form-control">
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Transaction Reference / UTR / Cheque #</label>
+              <input id="fPayRef" class="form-control" placeholder="UTR or Reference No." />
+            </div>
+            <div class="form-group full">
+              <label>Remarks / Description</label>
+              <input id="fPayDesc" class="form-control" placeholder="Optional payment notes" />
+            </div>
+          </form>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="button" id="submitPaymentBtn" class="btn btn-primary">Confirm Payment</button>
+        `
+      });
+
+      const vSelect = document.getElementById('fPayVendor');
+      const pSelect = document.getElementById('fPayPurchase');
+      const amtInput = document.getElementById('fPayAmount');
+      const hint = document.getElementById('fPayMaxHint');
+
+      vSelect.onchange = () => {
+        const vid = vSelect.value;
+        const unpaidBills = State.purchases.filter(p => p.Vendor_ID === vid && Number(p.Balance_Amount) > 0);
+        pSelect.innerHTML = '<option value="">-- Against Opening / General Balance --</option>' +
+          unpaidBills.map(b => `<option value="${esc(b.Purchase_ID)}" data-bal="${b.Balance_Amount}">${esc(b.Invoice_No)} (${esc(b.Purchase_Date)}) — Due: ${fmtMoney(b.Balance_Amount)}</option>`).join('');
+
+        const vObj = State.vendors.find(v => v.Vendor_ID === vid);
+        hint.textContent = vObj ? `Total Vendor Payable: ${fmtMoney(vObj.Current_Balance)}` : '';
+      };
+
+      pSelect.onchange = () => {
+        const opt = pSelect.selectedOptions[0];
+        if (opt && opt.dataset.bal) {
+          amtInput.value = opt.dataset.bal;
+          hint.textContent = `Max payable for selected invoice: ${fmtMoney(opt.dataset.bal)}`;
+        }
+      };
+
+      document.getElementById('submitPaymentBtn').onclick = async () => {
+        const btn = document.getElementById('submitPaymentBtn');
+        btn.disabled = true;
+        try {
+          const res = await apiCall('savePayment', {
+            Vendor_ID: vSelect.value,
+            Purchase_ID: pSelect.value,
+            Payment_Date: document.getElementById('fPayDate').value,
+            Payment_Amount: parseFloat(amtInput.value),
+            Payment_Mode: document.getElementById('fPayMode').value,
+            Transaction_Reference: document.getElementById('fPayRef').value.trim(),
+            Description: document.getElementById('fPayDesc').value.trim()
+          });
+          showToast(res.message, 'success');
+          closeModal();
+          await loadPaymentsView();
+        } catch (err) {
+          showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      };
+    }
+
+    async function deletePayment(paymentId) {
+      if (!confirm(`Delete Payment ${paymentId}? The linked invoice balance will be automatically restored.`)) return;
+      try {
+        await apiCall('deletePayment', { paymentId });
+        showToast('Payment deleted and invoice balance updated.', 'success');
+        await loadPaymentsView();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function printPaymentReceipt(paymentId) {
+      const pay = State.payments.find(x => x.Payment_ID === paymentId);
+      if (!pay) return;
+      const compName = (State.settings.COMPANY_NAME && State.settings.COMPANY_NAME.value) || 'Payment Voucher';
+      const printArea = document.getElementById('printArea');
+      printArea.classList.remove('hidden');
+      printArea.innerHTML = `
+        <div style="border:2px solid #000; padding:24px; font-family: sans-serif;">
+          <h2 style="margin-bottom:4px;">${esc(compName)}</h2>
+          <p style="margin-bottom:18px; color:#444;">VENDOR PAYMENT RECEIPT</p>
+          <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+            <tr><td><strong>Receipt ID:</strong> ${esc(pay.Payment_ID)}</td><td><strong>Payment Date:</strong> ${esc(pay.Payment_Date)}</td></tr>
+            <tr><td><strong>Paid To:</strong> ${esc(pay.Vendor_Name)}</td><td><strong>Against Invoice:</strong> ${esc(pay.Invoice_No)}</td></tr>
+            <tr><td><strong>Mode:</strong> ${esc(pay.Payment_Mode)}</td><td><strong>Ref / UTR:</strong> ${esc(pay.Transaction_Reference || '-')}</td></tr>
+          </table>
+          <p><strong>Remarks:</strong> ${esc(pay.Description || '-')}</p>
+          <h3 style="margin-top:20px;">Amount Paid: ${fmtMoney(pay.Payment_Amount)}</h3>
+        </div>
+      `;
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * VENDOR LEDGER & CSV EXPORT (ADMIN)
+     * =========================================================================
+     */
+    async function loadLedgerView() {
+      if (!State.vendors.length) {
+        const res = await apiCall('getVendors');
+        State.vendors = res.vendors || [];
+      }
+      const sel = document.getElementById('ledgerVendorSelect');
+      sel.innerHTML = State.vendors.map(v =>
+        `<option value="${esc(v.Vendor_ID)}">${esc(v.Vendor_Name)} (${esc(v.Vendor_ID)})</option>`
+      ).join('');
+      if (State.vendors.length) {
+        await loadLedgerReport();
+      }
+    }
+
+    async function loadLedgerReport() {
+      const vendorId = document.getElementById('ledgerVendorSelect').value;
+      if (!vendorId) return;
+      const startDate = document.getElementById('ledgerStartDate').value;
+      const endDate = document.getElementById('ledgerEndDate').value;
+
+      const res = await apiCall('getVendorLedger', { vendorId, startDate, endDate });
+      State.currentLedger = res;
+      const s = res.summary;
+
+      document.getElementById('ledgerSummaryCards').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Opening Balance</div>
+          <div class="kpi-value">${fmtMoney(s.openingBalance)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Purchases (Credit +)</div>
+          <div class="kpi-value">${fmtMoney(s.totalPurchases)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Payments (Debit −)</div>
+          <div class="kpi-value text-success">${fmtMoney(s.totalPayments)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Closing Outstanding Payable</div>
+          <div class="kpi-value ${s.closingOutstanding > 0 ? 'text-danger' : 'text-success'}">${fmtMoney(s.closingOutstanding)}</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById('ledgerTableBody');
+      const openingRow = `
+        <tr style="background: var(--bg-subtle); font-weight: 600;">
+          <td>${esc(startDate || 'Opening')}</td>
+          <td>OPENING</td>
+          <td>-</td>
+          <td>-</td>
+          <td>Opening Balance Brought Forward</td>
+          <td class="text-right">-</td>
+          <td class="text-right">-</td>
+          <td class="text-right">${fmtMoney(s.openingBalance)}</td>
+        </tr>
+      `;
+
+      const rowsHtml = res.entries.map(e => `
+        <tr>
+          <td>${esc(e.date)}</td>
+          <td class="mono">${esc(e.refId)}</td>
+          <td class="mono">${esc(e.invoiceNo)}</td>
+          <td>${esc(e.paymentRef)}</td>
+          <td>${esc(e.description)}</td>
+          <td class="text-right">${e.purchaseCredit > 0 ? fmtMoney(e.purchaseCredit) : '-'}</td>
+          <td class="text-right text-success">${e.paymentDebit > 0 ? fmtMoney(e.paymentDebit) : '-'}</td>
+          <td class="text-right fw-700">${fmtMoney(e.runningBalance)}</td>
+        </tr>
+      `).join('');
+
+      tbody.innerHTML = openingRow + rowsHtml;
+    }
+
+    function exportLedgerCsv() {
+      if (!State.currentLedger) {
+        showToast('Generate a vendor ledger first.', 'error');
+        return;
+      }
+      const { vendor, summary, entries } = State.currentLedger;
+      const lines = [
+        ['Vendor Ledger Statement', vendor.Vendor_Name, vendor.Vendor_ID],
+        ['Date', 'Voucher ID', 'Invoice No', 'Payment Ref', 'Description', 'Purchase Credit (+)', 'Payment Debit (-)', 'Running Balance'],
+        ['Opening', '', '', '', 'Opening Balance', '', '', summary.openingBalance]
+      ];
+      entries.forEach(e => {
+        lines.push([e.date, e.refId, e.invoiceNo, e.paymentRef, e.description, e.purchaseCredit, e.paymentDebit, e.runningBalance]);
+      });
+      lines.push(['Closing', '', '', '', 'Closing Outstanding Payable', summary.totalPurchases, summary.totalPayments, summary.closingOutstanding]);
+
+      const csv = lines.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ledger_${vendor.Vendor_ID}_${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function printLedger() {
+      if (!State.currentLedger) return;
+      const { vendor, summary, entries } = State.currentLedger;
+      const printArea = document.getElementById('printArea');
+      printArea.classList.remove('hidden');
+      printArea.innerHTML = `
+        <div style="font-family:sans-serif; padding:16px;">
+          <h2>Vendor Ledger: ${esc(vendor.Vendor_Name)} (${esc(vendor.Vendor_ID)})</h2>
+          <p>GSTIN: ${esc(vendor.GSTIN || 'N/A')} | Mobile: ${esc(vendor.Mobile || 'N/A')}</p>
+          <p style="margin:10px 0;">
+            <strong>Opening:</strong> ${fmtMoney(summary.openingBalance)} |
+            <strong>Purchases:</strong> ${fmtMoney(summary.totalPurchases)} |
+            <strong>Payments:</strong> ${fmtMoney(summary.totalPayments)} |
+            <strong>Closing Payable:</strong> ${fmtMoney(summary.closingOutstanding)}
+          </p>
+          <table border="1" cellspacing="0" cellpadding="6" style="width:100%; border-collapse:collapse; font-size:12px;">
+            <thead>
+              <tr><th>Date</th><th>Ref</th><th>Invoice</th><th>Pay Mode</th><th>Description</th><th>Purchase (+)</th><th>Payment (−)</th><th>Balance</th></tr>
+            </thead>
+            <tbody>
+              ${entries.map(e => `
+                <tr>
+                  <td>${esc(e.date)}</td><td>${esc(e.refId)}</td><td>${esc(e.invoiceNo)}</td><td>${esc(e.paymentRef)}</td>
+                  <td>${esc(e.description)}</td><td align="right">${fmtMoney(e.purchaseCredit)}</td><td align="right">${fmtMoney(e.paymentDebit)}</td><td align="right">${fmtMoney(e.runningBalance)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      window.print();
+      printArea.classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * USER MANAGEMENT & SETTINGS (ADMIN)
+     * =========================================================================
+     */
+    async function loadUsersView() {
+      const res = await apiCall('getUsers');
+      State.users = res.users || [];
+      const tbody = document.getElementById('usersTableBody');
+      tbody.innerHTML = State.users.map(u => `
+        <tr>
+          <td class="mono">${esc(u.User_ID)}</td>
+          <td class="mono fw-600">${esc(u.Username)}</td>
+          <td>${esc(u.Full_Name)}</td>
+          <td><span class="badge ${u.Role === 'Admin' ? 'badge-info' : 'badge-partial'}">${esc(u.Role)}</span></td>
+          <td>${statusBadge(u.Status)}</td>
+          <td class="mono">${esc(u.Created_At)}</td>
+          <td class="text-right">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="openUserFormModal('${esc(u.User_ID)}')">Edit</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openUserFormModal(userId = '') {
+      const existing = userId ? State.users.find(u => u.User_ID === userId) : null;
+      openModal({
+        title: existing ? `Edit User (${existing.Username})` : 'Create New User',
+        bodyHtml: `
+          <form class="form-grid">
+            <div class="form-group">
+              <label>Username *</label>
+              <input id="fUsrName" class="form-control" value="${existing ? esc(existing.Username) : ''}" ${existing ? 'readonly' : ''} required />
+            </div>
+            <div class="form-group">
+              <label>Full Name *</label>
+              <input id="fUsrFull" class="form-control" value="${existing ? esc(existing.Full_Name) : ''}" required />
+            </div>
+            <div class="form-group">
+              <label>Role *</label>
+              <select id="fUsrRole" class="form-control">
+                <option value="Staff" ${!existing || existing.Role === 'Staff' ? 'selected' : ''}>Staff</option>
+                <option value="Admin" ${existing && existing.Role === 'Admin' ? 'selected' : ''}>Admin</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Status *</label>
+              <select id="fUsrStatus" class="form-control">
+                <option value="Inactive" ${!existing || existing.Status === 'Inactive' ? 'selected' : ''}>Inactive (Default)</option>
+                <option value="Active" ${existing && existing.Status === 'Active' ? 'selected' : ''}>Active</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>${existing ? 'Reset Passcode (leave blank to keep unchanged)' : 'Passcode (min 4 digits/characters) *'}</label>
+              <input id="fUsrPass" type="password" inputmode="numeric" class="form-control" placeholder="••••" />
+            </div>
+          </form>
+        `,
+        footerHtml: `
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+          <button type="button" id="submitUserBtn" class="btn btn-primary">Save User</button>
+        `
+      });
+
+      document.getElementById('submitUserBtn').onclick = async () => {
+        try {
+          const res = await apiCall('saveUser', {
+            User_ID: existing ? existing.User_ID : '',
+            Username: document.getElementById('fUsrName').value.trim(),
+            Full_Name: document.getElementById('fUsrFull').value.trim(),
+            Role: document.getElementById('fUsrRole').value,
+            Status: document.getElementById('fUsrStatus').value,
+            Password: document.getElementById('fUsrPass').value
+          });
+          showToast(res.message, 'success');
+          closeModal();
+          await loadUsersView();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+
+    async function loadSettingsView() {
+      const res = await apiCall('getSettings');
+      State.settings = res.settings || {};
+      document.getElementById('setCompanyName').value = (State.settings.COMPANY_NAME && State.settings.COMPANY_NAME.value) || '';
+      document.getElementById('setCurrency').value = (State.settings.CURRENCY_SYMBOL && State.settings.CURRENCY_SYMBOL.value) || '₹';
+      document.getElementById('setCompanyGstin').value = (State.settings.COMPANY_GSTIN && State.settings.COMPANY_GSTIN.value) || '';
+      document.getElementById('setCompanyAddress').value = (State.settings.COMPANY_ADDRESS && State.settings.COMPANY_ADDRESS.value) || '';
+    }
+
+    /**
+     * =========================================================================
+     * EVENT LISTENERS & INITIALIZATION
+     * =========================================================================
+     */
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Theme restoration
+      const savedTheme = localStorage.getItem('lf_theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+
+      // Automatic device-adaptive responsive layout (Mobile vs Desktop)
+      syncResponsiveDeviceLayout();
+      window.addEventListener('resize', syncResponsiveDeviceLayout);
+
+      document.getElementById('mobileHomeBackBtn').onclick = () => navigateTo('dashboard');
+
+      document.getElementById('tileQuickNewPurchase').onclick = async () => {
+        if (!State.vendors.length) {
+          try {
+            const vRes = await apiCall('getVendors');
+            State.vendors = vRes.vendors || [];
+          } catch (e) {}
+        }
+        openPurchaseFormModal();
+      };
+
+      document.getElementById('tileQuickNewPayment').onclick = async () => {
+        if (!State.vendors.length || !State.purchases.length) {
+          try {
+            const [vRes, pRes] = await Promise.all([
+              apiCall('getVendors'),
+              apiCall('getPurchases', {}, false)
+            ]);
+            State.vendors = vRes.vendors || [];
+            State.purchases = pRes.purchases || [];
+          } catch (e) {}
+        }
+        openPaymentFormModal();
+      };
+
+      document.getElementById('themeToggleBtn').onclick = () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('lf_theme', next);
+      };
+
+      // Login submission
+      document.getElementById('loginForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('loginError');
+        errBox.classList.add('hidden');
+        const btn = document.getElementById('loginBtn');
+        btn.disabled = true;
+        try {
+          const res = await apiCall('login', {
+            username: document.getElementById('loginUsername').value.trim().toLowerCase(),
+            passcode: document.getElementById('loginPassword').value.trim()
+          });
+          State.token = res.token;
+          State.user = res.user;
+          localStorage.setItem('lf_token', res.token);
+          localStorage.setItem('lf_user', JSON.stringify(res.user));
+          await enterWorkspace();
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+        }
+      };
+
+      // Self-service New Account Registration (always created as Inactive until Admin activates)
+      document.getElementById('openRegisterBtn').onclick = () => {
+        openModal({
+          title: 'Create New User Account',
+          bodyHtml: `
+            <p class="text-muted" style="font-size: 13px; margin-bottom: 14px;">
+              New accounts are created in <strong>Inactive</strong> status by default. An Administrator must activate your account before you can sign in.
+            </p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input id="regFullName" class="form-control" placeholder="Enter full name" required />
+              </div>
+              <div class="form-group">
+                <label>Username *</label>
+                <input id="regUsername" class="form-control" placeholder="e.g. rahul.staff" autocapitalize="none" required />
+              </div>
+              <div class="form-group full">
+                <label>Set Passcode (min 4 digits/characters) *</label>
+                <input id="regPasscode" type="password" inputmode="numeric" class="form-control" placeholder="••••" required />
+              </div>
+            </div>
+          `,
+          footerHtml: `
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+            <button type="button" id="submitRegisterBtn" class="btn btn-primary">Create Account</button>
+          `
+        });
+
+        document.getElementById('submitRegisterBtn').onclick = async () => {
+          const btn = document.getElementById('submitRegisterBtn');
+          btn.disabled = true;
+          try {
+            const res = await apiCall('registerUser', {
+              fullName: document.getElementById('regFullName').value.trim(),
+              username: document.getElementById('regUsername').value.trim().toLowerCase(),
+              passcode: document.getElementById('regPasscode').value.trim()
+            });
+            showToast(res.message, 'success');
+            closeModal();
+          } catch (err) {
+            showToast(err.message, 'error');
+            btn.disabled = false;
+          }
+        };
+      };
+
+      // Logout
+      document.getElementById('logoutBtn').onclick = async () => {
+        try { await apiCall('logout', {}, false); } catch (e) {}
+        forceLogout();
+      };
+
+      // Sidebar & Navigation
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.onclick = () => navigateTo(btn.dataset.view);
+      });
+      document.querySelectorAll('.bottom-tab').forEach(btn => {
+        btn.onclick = () => navigateTo(btn.dataset.view);
+      });
+      document.querySelectorAll('[data-nav-jump]').forEach(btn => {
+        btn.onclick = () => navigateTo(btn.dataset.navJump);
+      });
+      document.getElementById('openSidebarBtn').onclick = () => document.getElementById('sidebar').classList.add('open');
+      document.getElementById('closeSidebarBtn').onclick = () => document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('refreshViewBtn').onclick = () => navigateTo(State.currentView);
+
+      // Modal close
+      document.getElementById('closeModalBtn').onclick = closeModal;
+      document.getElementById('modalBackdrop').onclick = (e) => {
+        if (e.target.id === 'modalBackdrop') closeModal();
+      };
+
+      // Filter listeners
+      ['purSearchInput', 'purVendorFilter', 'purStatusFilter', 'purDateFrom', 'purDateTo'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderPurchasesTable);
+      });
+      ['vndSearchInput', 'vndStatusFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderVendorsTable);
+      });
+      ['paySearchInput', 'payVendorFilter', 'payModeFilter'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderPaymentsTable);
+      });
+
+      // Action buttons
+      document.getElementById('openNewPurchaseBtn').onclick = () => openPurchaseFormModal();
+      document.getElementById('openNewVendorBtn').onclick = () => openVendorFormModal();
+      document.getElementById('openNewPaymentBtn').onclick = () => openPaymentFormModal();
+      document.getElementById('openNewUserBtn').onclick = () => openUserFormModal();
+      document.getElementById('loadLedgerBtn').onclick = loadLedgerReport;
+      document.getElementById('exportLedgerCsvBtn').onclick = exportLedgerCsv;
+      document.getElementById('printLedgerBtn').onclick = printLedger;
+
+      document.getElementById('settingsForm').onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const res = await apiCall('saveSettings', {
+            settings: {
+              COMPANY_NAME: document.getElementById('setCompanyName').value.trim(),
+              CURRENCY_SYMBOL: document.getElementById('setCurrency').value.trim() || '₹',
+              COMPANY_GSTIN: document.getElementById('setCompanyGstin').value.trim(),
+              COMPANY_ADDRESS: document.getElementById('setCompanyAddress').value.trim()
+            }
+          });
+          State.currency = document.getElementById('setCurrency').value.trim() || '₹';
+          document.getElementById('sidebarCompanyName').textContent = document.getElementById('setCompanyName').value.trim();
+          showToast(res.message, 'success');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      // Resume existing session if valid
+      if (State.token && State.user) {
+        try {
+          const verify = await apiCall('verifySession');
+          State.user = verify.user;
+          await enterWorkspace();
+        } catch (e) {
+          forceLogout();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
