@@ -1,4 +1,3 @@
-# [Deepanshu Restaurant](https://deepanshurestaurant.in/)
 
 # Deepanshu Restaurant – Official Website 🍽️
 
