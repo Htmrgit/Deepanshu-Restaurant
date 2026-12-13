@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deepanshu Restaurant | Admin Portal</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273449; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --primary: #f97316; --primary-hover: #ea580c;
+      --success: #10b981; --danger: #ef4444; --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* LOGIN / SYNC GATE */
+    #authScreen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: radial-gradient(circle at top right, #1e293b, #0f172a 70%);
+    }
+    .auth-card {
+      width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 32px; box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .brand-badge {
+      display: inline-block; background: rgba(249,115,22,0.15); color: var(--primary);
+      padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; margin-bottom: 12px;
+    }
+    .auth-card h1 { font-size: 24px; margin-bottom: 6px; }
+    .auth-card p { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .field { margin-bottom: 15px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+    .field input, .field select {
+      width: 100%; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 16px; border-radius: 10px; border: none; font-weight: 600; font-size: 14px;
+      cursor: pointer; transition: 0.18s ease; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--primary); }
+    .btn-danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+    .btn-block { width: 100%; }
+    .auth-error {
+      background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #fecaca;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 14px; display: none; word-break: break-word;
+    }
+    .auth-footer { margin-top: 16px; }
+
+    /* PORTAL LAYOUT */
+    #portalScreen { display: none; min-height: 100vh; }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 245px; background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; flex-shrink: 0;
+    }
+    .sidebar-brand { padding: 6px 10px 16px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .sidebar-brand h2 { font-size: 17px; color: var(--primary); }
+    .sidebar-brand small { color: var(--success); font-size: 12px; font-weight: 600; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 10px; color: var(--muted); cursor: pointer;
+      font-size: 13.5px; font-weight: 600; margin-bottom: 4px;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: rgba(249,115,22,0.16); color: var(--primary); }
+    .nav-count { background: var(--bg); color: var(--muted); padding: 2px 8px; border-radius: 99px; font-size: 11px; }
+    .nav-item.active .nav-count { background: var(--primary); color: #fff; }
+    .sidebar-bottom { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .topbar-left h2 { font-size: 18px; }
+    .topbar-left span { font-size: 12px; color: var(--muted); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .content { padding: 18px 22px; flex: 1; display: flex; flex-direction: column; }
+
+    /* DASHBOARD */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; cursor: pointer; }
+    .kpi-label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--primary); margin-top: 4px; }
+
+    .dash-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+    .panel h3 { font-size: 15px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .cat-bar-row { margin-bottom: 10px; }
+    .cat-bar-head { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .cat-bar-track { height: 7px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .cat-bar-fill { height: 100%; background: var(--primary); border-radius: 99px; }
+
+    /* TOOLBAR & VIEWS */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 14px; background: var(--surface); padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; }
+    .search-box, .filter-select {
+      padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px;
+    }
+    .search-box { min-width: 200px; flex: 1; max-width: 320px; }
+    .view-toggle { display: inline-flex; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+    .view-btn { padding: 6px 11px; border: none; background: transparent; color: var(--muted); border-radius: 7px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .view-btn.active { background: var(--primary); color: #fff; }
+
+    /* EMBEDDED MENUPRO IFRAME & SPLIT WORKSPACE */
+    .menu-workspace { display: flex; gap: 16px; flex: 1; min-height: 75vh; }
+    .menu-workspace.split .frame-pane { width: 45%; min-width: 340px; }
+    .menu-workspace.split .editor-pane { width: 55%; min-width: 0; overflow-y: auto; max-height: 78vh; }
+    .frame-pane {
+      width: 100%; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; min-height: 75vh;
+    }
+    .frame-bar {
+      background: var(--surface-2); padding: 8px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px;
+    }
+    .frame-url { color: var(--muted); font-family: monospace; font-size: 12px; }
+    .menu-iframe { width: 100%; flex: 1; min-height: 70vh; border: none; background: #fff; }
+
+    /* TABLE VIEW */
+    .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; text-transform: uppercase; white-space: nowrap; }
+    .thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: rgba(59,130,246,0.16); color: #93c5fd; margin: 2px 3px 2px 0; }
+    .pill-green { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .pill-orange { background: rgba(249,115,22,0.16); color: #fdba74; }
+    .actions-cell { white-space: nowrap; display: flex; gap: 6px; }
+
+    /* LIST VIEW */
+    .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .list-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+    .list-card-top { display: flex; gap: 12px; align-items: flex-start; }
+    .list-card-img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; border: 1px solid var(--border); flex-shrink: 0; }
+    .list-card-title { font-weight: 700; font-size: 15px; }
+    .list-card-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .list-kv { font-size: 12.5px; color: var(--muted); line-height: 1.5; word-break: break-word; }
+    .list-kv strong { color: var(--text); }
+    .list-card-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* MODAL, LOADER, TOAST */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+    .variant-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .variant-row input { flex: 1; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface-2); color: var(--text); border-left: 4px solid var(--success); padding: 12px 18px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); display: none; z-index: 1200; font-size: 13.5px; }
+    .toast.error { border-left-color: var(--danger); }
+    .loader-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.72); display: none; align-items: center; justify-content: center; z-index: 1100; font-weight: 700; font-size: 15px; }
+
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .menu-workspace.split { flex-direction: column; }
+      .menu-workspace.split .frame-pane, .menu-workspace.split .editor-pane { width: 100%; max-height: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SYNC_CONFIG GATE + LOGIN -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div class="brand-badge">DEEPANSHU RESTAURANT</div>
+      <h1>Admin Portal Login</h1>
+      <p>Verify <strong>SYNC_CONFIG</strong> &amp; admin credentials once (session stays logged in).</p>
+      <div id="authError" class="auth-error"></div>
+
+      <form onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>Sync Code (SYNC_CONFIG)</label>
+          <input type="password" id="syncCodeInput" placeholder="Enter SYNC_CODE" required>
+        </div>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="usernameInput" placeholder="Admin / Manohar" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="passwordInput" placeholder="Enter password" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Verify &amp; Open Admin Portal</button>
+      </form>
+
+      <div class="auth-footer">
+        <a href="https://deepanshurestaurant.in/menupro" target="_blank" rel="noopener" class="btn btn-ghost btn-block">
+          Open Live Menu in New Tab ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PORTAL -->
+  <div id="portalScreen">
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <h2>Deepanshu Admin</h2>
+          <small id="loggedUserLabel">● Session Active</small>
+        </div>
+        <div id="sidebarNav"></div>
+        <div class="sidebar-bottom">
+          <button class="btn btn-primary btn-sm" onclick="switchTab('RESTAURANTMENUDB')">Menu Pro Frame + Manage</button>
+          <button class="btn btn-ghost btn-sm" onclick="refreshAll()">↻ Sync Sheet Data</button>
+          <button class="btn btn-danger btn-sm" onclick="logoutPortal()">Logout</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-left">
+            <h2 id="pageTitle">Dashboard</h2>
+            <span id="pageSubtitle">Connected to Google Sheets (Auto-Session Saved)</span>
+          </div>
+          <div class="topbar-actions">
+            <button id="addRecordBtn" class="btn btn-primary btn-sm" style="display:none;" onclick="openModal('add')">+ Add New</button>
+            <a href="https://deepanshurestaurant.in/menupro" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Open menupro ↗</a>
+          </div>
+        </header>
+        <section class="content" id="mainContent"></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- 3. MODAL -->
+  <div id="recordModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Add Record</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form onsubmit="submitRecord(event)">
+        <div id="modalFields"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="loader" class="loader-overlay">Syncing with Google Sheets...</div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyFp91DY6PIJuiiIx1eRbx0yCBaWJBko1u3ASDK5S1cXGVbgBYjgxl7v1Hu8jXDU6W0/exec';
+    const LIVE_MENU_URL = 'https://deepanshurestaurant.in/menupro';
+    const SESSION_KEY = 'DR_ADMIN_PORTAL_SESSION_V1';
+
+    const NAV_ITEMS = [
+      { key: 'DASHBOARD', label: 'Dashboard' },
+      { key: 'RESTAURANTMENUDB', label: 'Menu Items (Frame)' },
+      { key: 'EVENTDB', label: 'Event Bookings' },
+      { key: 'from', label: 'Contact / Inquiries' },
+      { key: 'MENUSETINGS', label: 'Menu Settings' },
+      { key: 'IMAGE', label: 'Gallery Images' },
+      { key: 'user', label: 'Admin Users' },
+      { key: 'UPDATE_LOGS', label: 'Update Logs' },
+      { key: 'SYNC_CONFIG', label: 'Sync Config' }
+    ];
+
+    const state = {
+      syncCode: '',
+      user: '',
+      password: '',
+      activeTab: 'DASHBOARD',
+      menuDisplayMode: 'frame', // 'frame' | 'split' | 'sheet'
+      viewMode: 'table',        // 'table' | 'list'
+      search: '',
+      categoryFilter: 'ALL',
+      data: {},
+      modalMode: 'add',
+      editingRowIndex: null
+    };
+
+    /* ===== PERSISTENT SESSION (NO REPEATED LOGOUT) ===== */
+    function saveSession() {
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          syncCode: state.syncCode,
+          user: state.user,
+          password: state.password,
+          activeTab: state.activeTab,
+          menuDisplayMode: state.menuDisplayMode,
+          viewMode: state.viewMode
+        }));
+      } catch (e) {}
+    }
+
+    function clearSession() {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.syncCode || !saved.user || !saved.password) return;
+
+        showLoader(true);
+        const res = await apiCall({
+          action: 'verifyAccess',
+          syncCode: saved.syncCode,
+          username: saved.user,
+          password: saved.password
+        });
+        showLoader(false);
+
+        if (res && res.ok) {
+          state.syncCode = saved.syncCode;
+          state.user = res.user;
+          state.password = saved.password;
+          state.activeTab = saved.activeTab || 'DASHBOARD';
+          state.menuDisplayMode = saved.menuDisplayMode || 'frame';
+          state.viewMode = saved.viewMode || 'table';
+          state.data = res.data;
+          openPortalUI();
+        } else {
+          clearSession();
+        }
+      } catch (e) {
+        showLoader(false);
+      }
+    });
+
+    function openPortalUI() {
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('portalScreen').style.display = 'block';
+      document.getElementById('loggedUserLabel').textContent = `● ${state.user} (Logged In)`;
+      renderAll();
+    }
+
+    function logoutPortal() {
+      if (!confirm('Logout from Admin Portal?')) return;
+      clearSession();
+      state.syncCode = '';
+      state.user = '';
+      state.password = '';
+      state.data = {};
+      document.getElementById('portalScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+      showToast('Logged out successfully.');
+    }
+
+    /* ===== API CALLER ===== */
+    async function apiCall(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        throw new Error('Invalid JSON response: ' + text.slice(0, 150));
+      }
+    }
+
+    /* ===== LOGIN ===== */
+    async function handleLogin(e) {
+      e.preventDefault();
+      const syncCode = document.getElementById('syncCodeInput').value.trim();
+      const username = document.getElementById('usernameInput').value.trim();
+      const password = document.getElementById('passwordInput').value.trim();
+      const errBox = document.getElementById('authError');
+      errBox.style.display = 'none';
+
+      showLoader(true);
+      try {
+        const res = await apiCall({ action: 'verifyAccess', syncCode, username, password });
+        showLoader(false);
+        if (!res.ok) {
+          errBox.textContent = res.error || 'Verification failed.';
+          errBox.style.display = 'block';
+          return;
+        }
+        state.syncCode = syncCode;
+        state.user = res.user;
+        state.password = password;
+        state.data = res.data;
+        saveSession();
+        openPortalUI();
+        showToast(`Welcome ${res.user}! Session saved.`);
+      } catch (err) {
+        showLoader(false);
+        errBox.textContent = 'Error: ' + err.message;
+        errBox.style.display = 'block';
+      }
+    }
+
+    async function refreshAll() {
+      showLoader(true);
+      try {
+        const res = await apiCall({ action: 'getPortalData', syncCode: state.syncCode });
+        showLoader(false);
+        if (res.ok) {
+          state.data = res.data;
+          renderAll();
+          reloadMenuFrame();
+          showToast('Sheet & Frame synced.');
+        } else {
+          showToast(res.error, true);
+        }
+      } catch (err) {
+        showLoader(false);
+        showToast('Sync failed: ' + err.message, true);
+      }
+    }
+
+    function reloadMenuFrame() {
+      const frame = document.getElementById('menuProFrame');
+      if (frame) {
+        frame.src = LIVE_MENU_URL + '?t=' + Date.now();
+      }
+    }
+
+    /* ===== RENDERING ===== */
+    function renderAll() {
+      renderSidebar();
+      const navObj = NAV_ITEMS.find(n => n.key === state.activeTab);
+      document.getElementById('pageTitle').textContent = navObj ? navObj.label : state.activeTab;
+
+      const addBtn = document.getElementById('addRecordBtn');
+      const canAdd = state.activeTab !== 'DASHBOARD' && state.activeTab !== 'SYNC_CONFIG';
+      addBtn.style.display = canAdd ? 'inline-flex' : 'none';
+      addBtn.textContent = state.activeTab === 'RESTAURANTMENUDB' ? '+ Add Menu Item' : '+ Add New';
+
+      if (state.activeTab === 'DASHBOARD') {
+        document.getElementById('pageSubtitle').textContent = 'Overview of all 8 connected Google Sheets';
+        renderDashboard();
+      } else if (state.activeTab === 'RESTAURANTMENUDB') {
+        const sheetObj = state.data.RESTAURANTMENUDB || { headers: [], rows: [] };
+        document.getElementById('pageSubtitle').textContent = `Live Menu Frame (${LIVE_MENU_URL}) & ${sheetObj.rows.length} Menu Items`;
+        renderMenuItemsWorkspace(sheetObj);
+      } else {
+        const sheetObj = state.data[state.activeTab] || { headers: [], rows: [] };
+        document.getElementById('pageSubtitle').textContent = `Sheet: ${state.activeTab} (${sheetObj.rows.length} records)`;
+        renderSheetView(sheetObj);
+      }
+    }
+
+    function renderSidebar() {
+      document.getElementById('sidebarNav').innerHTML = NAV_ITEMS.map(item => {
+        const count = item.key === 'DASHBOARD' ? '' : `<span class="nav-count">${(state.data[item.key]?.rows || []).length}</span>`;
+        return `<div class="nav-item ${state.activeTab === item.key ? 'active' : ''}" onclick="switchTab('${item.key}')">
+          <span>${item.label}</span>${count}
+        </div>`;
+      }).join('');
+    }
+
+    function switchTab(tabKey) {
+      state.activeTab = tabKey;
+      state.search = '';
+      state.categoryFilter = 'ALL';
+      saveSession();
+      renderAll();
+    }
+
+    /* ===== MENU ITEMS WORKSPACE (EMBEDDED FRAME + LIVE MANAGE) ===== */
+    function setMenuDisplayMode(mode) {
+      state.menuDisplayMode = mode;
+      saveSession();
+      renderAll();
+    }
+
+    function renderMenuItemsWorkspace(sheetObj) {
+      const mode = state.menuDisplayMode || 'frame';
+      const cats = [...new Set((sheetObj.rows || []).map(r => (r.values[2] || '').trim()).filter(Boolean))].sort();
+
+      const filterControls = mode === 'frame' ? '' : `
+        <input class="search-box" type="text" placeholder="Search dish, ID, category..."
+          value="${esc(state.search)}" oninput="state.search=this.value; renderSheetBodyOnly();">
+        <select class="filter-select" onchange="state.categoryFilter=this.value; renderSheetBodyOnly();">
+          <option value="ALL">All Categories (${cats.length})</option>
+          ${cats.map(c => `<option value="${esc(c)}" ${state.categoryFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+        <div class="view-toggle">
+          <button class="view-btn ${state.viewMode === 'table' ? 'active' : ''}" onclick="state.viewMode='table'; saveSession(); renderSheetBodyOnly();">Table</button>
+          <button class="view-btn ${state.viewMode === 'list' ? 'active' : ''}" onclick="state.viewMode='list'; saveSession(); renderSheetBodyOnly();">List</button>
+        </div>
+      `;
+
+      const frameHtml = `
+        <div class="frame-pane">
+          <div class="frame-bar">
+            <span class="frame-url">Frame: ${LIVE_MENU_URL}</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-ghost btn-sm" onclick="reloadMenuFrame()">↻ Reload Frame</button>
+              <a href="${LIVE_MENU_URL}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">New Tab ↗</a>
+            </div>
+          </div>
+          <iframe id="menuProFrame" class="menu-iframe" src="${LIVE_MENU_URL}" title="Deepanshu Restaurant Menu Pro"></iframe>
+        </div>
+      `;
+
+      const editorHtml = `<div class="editor-pane" id="sheetBodyContainer"></div>`;
+
+      let workspaceBody = '';
+      if (mode === 'frame') {
+        workspaceBody = `<div class="menu-workspace">${frameHtml}</div>`;
+      } else if (mode === 'split') {
+        workspaceBody = `<div class="menu-workspace split">${frameHtml}${editorHtml}</div>`;
+      } else {
+        workspaceBody = `<div id="sheetBodyContainer"></div>`;
+      }
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="view-toggle">
+              <button class="view-btn ${mode === 'frame' ? 'active' : ''}" onclick="setMenuDisplayMode('frame')">Live Menu Frame</button>
+              <button class="view-btn ${mode === 'split' ? 'active' : ''}" onclick="setMenuDisplayMode('split')">Split (Frame + Manage)</button>
+              <button class="view-btn ${mode === 'sheet' ? 'active' : ''}" onclick="setMenuDisplayMode('sheet')">Sheet Manager</button>
+            </div>
+            ${filterControls}
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('add')">+ Add Menu Item</button>
+        </div>
+        ${workspaceBody}
+      `;
+
+      if (mode !== 'frame') {
+        renderSheetBodyOnly();
+      }
+    }
+
+    /* ===== DASHBOARD ===== */
+    function renderDashboard() {
+      const menuRows = state.data.RESTAURANTMENUDB?.rows || [];
+      const eventRows = state.data.EVENTDB?.rows || [];
+      const formRows = state.data.from?.rows || [];
+      const logRows = state.data.UPDATE_LOGS?.rows || [];
+      const imgRows = state.data.IMAGE?.rows || [];
+      const userRows = state.data.user?.rows || [];
+
+      const catCounts = {};
+      menuRows.forEach(r => { const c = (r.values[2] || 'Other').trim(); catCounts[c] = (catCounts[c] || 0) + 1; });
+      const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+      const maxCat = sortedCats.length ? sortedCats[0][1] : 1;
+
+      const openEvents = eventRows.filter(r => (r.values[9] || '').toLowerCase() === 'open').length;
+      const openForms = formRows.filter(r => (r.values[6] || '').toLowerCase() === 'open').length;
+
+      const recentLogs = logRows.slice(-6).reverse().map(r => `
+        <div style="padding:9px 0; border-bottom:1px solid var(--border); font-size:12.5px;">
+          <div style="display:flex; justify-content:space-between; color:var(--muted); margin-bottom:3px;">
+            <strong>${esc(r.values[1])}</strong><span>${esc(r.values[0])}</span>
+          </div>
+          <div>${esc((r.values[4] || r.values[2] || '').slice(0, 140))}</div>
+        </div>
+      `).join('') || '<p style="color:var(--muted); font-size:13px;">No logs yet.</p>';
+
+      const catBars = sortedCats.slice(0, 10).map(([cat, count]) => `
+        <div class="cat-bar-row">
+          <div class="cat-bar-head"><span>${esc(cat)}</span><strong>${count}</strong></div>
+          <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.round((count / maxCat) * 100)}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('mainContent').innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card" onclick="switchTab('RESTAURANTMENUDB')">
+            <div class="kpi-label">Menu Items (Frame)</div><div class="kpi-value">${menuRows.length}</div><div class="kpi-sub">${sortedCats.length} Categories • Open Frame</div>
+          </div>
+          <div class="kpi-card" onclick="switchTab('EVENTDB')">
+            <div class="kpi-label">Event Bookings</div><div class="kpi-value">${eventRows.length}</div><div class="kpi-sub">${openEvents} Open</div>
+          </div>
+          <div class="kpi-card" onclick="switchTab('from')">
+            <div class="kpi-label">Inquiries</div><div class="kpi-value">${formRows.length}</div><div class="kpi-sub">${openForms} Open</div>
+          </div>
+          <div class="kpi-card" onclick="switchTab('IMAGE')">
+            <div class="kpi-label">Gallery / Users</div><div class="kpi-value">${imgRows.length} / ${userRows.length}</div><div class="kpi-sub">Images / Staff</div>
+          </div>
+        </div>
+        <div class="dash-panels">
+          <div class="panel"><h3>Top Menu Categories <button class="btn btn-ghost btn-sm" onclick="switchTab('RESTAURANTMENUDB')">Open Menu Frame</button></h3>${catBars}</div>
+          <div class="panel"><h3>Recent Update Logs <button class="btn btn-ghost btn-sm" onclick="switchTab('UPDATE_LOGS')">View All</button></h3>${recentLogs}</div>
+        </div>`;
+    }
+
+    /* ===== OTHER SHEETS VIEW (TABLE + LIST) ===== */
+    function renderSheetView(sheetObj) {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input class="search-box" type="text" placeholder="Search ${esc(state.activeTab)}..."
+              value="${esc(state.search)}" oninput="state.search=this.value; renderSheetBodyOnly();">
+          </div>
+          <div class="view-toggle">
+            <button class="view-btn ${state.viewMode === 'table' ? 'active' : ''}" onclick="state.viewMode='table'; saveSession(); renderAll();">Table View</button>
+            <button class="view-btn ${state.viewMode === 'list' ? 'active' : ''}" onclick="state.viewMode='list'; saveSession(); renderAll();">List View</button>
+          </div>
+        </div>
+        <div id="sheetBodyContainer"></div>`;
+      renderSheetBodyOnly();
+    }
+
+    function renderSheetBodyOnly() {
+      const sheetObj = state.data[state.activeTab] || { headers: [], rows: [] };
+      const headers = sheetObj.headers || [];
+      let rows = sheetObj.rows || [];
+
+      if (state.activeTab === 'RESTAURANTMENUDB' && state.categoryFilter !== 'ALL') {
+        rows = rows.filter(r => (r.values[2] || '').trim() === state.categoryFilter);
+      }
+      if (state.search.trim()) {
+        const q = state.search.toLowerCase();
+        rows = rows.filter(r => r.values.some(v => String(v).toLowerCase().includes(q)));
+      }
+
+      const container = document.getElementById('sheetBodyContainer');
+      if (!container) return;
+      if (!rows.length) {
+        container.innerHTML = `<div class="panel" style="text-align:center; color:var(--muted);">No matching records found.</div>`;
+        return;
+      }
+      container.innerHTML = state.viewMode === 'table' ? buildTableHtml(headers, rows) : buildListHtml(headers, rows);
+    }
+
+    function buildTableHtml(headers, rows) {
+      const ths = headers.map(h => `<th>${esc(h)}</th>`).join('') + '<th>Actions</th>';
+      const trs = rows.map(r => {
+        const tds = r.values.map((val, idx) => `<td>${formatCell(headers[idx], val)}</td>`).join('');
+        const delBtn = state.activeTab === 'SYNC_CONFIG' ? '' : `<button class="btn btn-danger btn-sm" onclick="confirmDelete(${r.rowIndex})">Delete</button>`;
+        return `<tr>${tds}<td><div class="actions-cell">
+          <button class="btn btn-ghost btn-sm" onclick="openModal('edit', ${r.rowIndex})">Edit</button>${delBtn}
+        </div></td></tr>`;
+      }).join('');
+      return `<div class="table-wrap"><table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    }
+
+    function buildListHtml(headers, rows) {
+      return `<div class="list-grid">${rows.map(r => {
+        const imgIdx = headers.findIndex(h => h.toUpperCase().includes('IMAGE'));
+        const imgUrl = imgIdx >= 0 ? extractImgUrl(r.values[imgIdx]) : '';
+        const title = r.values[1] || r.values[0] || 'Record';
+        const details = headers.map((h, i) => i === imgIdx ? '' : `<div class="list-kv"><strong>${esc(h)}:</strong> ${formatCell(h, r.values[i])}</div>`).join('');
+        const delBtn = state.activeTab === 'SYNC_CONFIG' ? '' : `<button class="btn btn-danger btn-sm" onclick="confirmDelete(${r.rowIndex})">Delete</button>`;
+        return `<div class="list-card">
+          <div class="list-card-top">
+            ${imgUrl ? `<img class="list-card-img" src="${esc(imgUrl)}" onerror="this.style.display='none'">` : ''}
+            <div><div class="list-card-title">${esc(title)}</div><div class="list-card-meta">Row #${r.rowIndex}</div></div>
+          </div>
+          <div>${details}</div>
+          <div class="list-card-foot"><button class="btn btn-ghost btn-sm" onclick="openModal('edit', ${r.rowIndex})">Edit</button>${delBtn}</div>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    function formatCell(header, val) {
+      const h = (header || '').toUpperCase(), s = String(val || '');
+      if (h.includes('IMAGE')) {
+        const url = extractImgUrl(s);
+        return url ? `<img class="thumb" src="${esc(url)}" onerror="this.style.display='none'">` : '-';
+      }
+      if (h === 'VARIANTS' && state.activeTab === 'RESTAURANTMENUDB') {
+        try { return Object.entries(JSON.parse(s)).map(([k, v]) => `<span class="pill pill-orange">${esc(k)}: ₹${esc(v)}</span>`).join(''); }
+        catch (e) { return esc(s); }
+      }
+      if (h.includes('STETUS') || h === 'STATUS') {
+        const cls = ['active', 'confirmed'].includes(s.toLowerCase()) ? 'pill-green' : 'pill';
+        return `<span class="pill ${cls}">${esc(s || 'open')}</span>`;
+      }
+      return s.length > 110 ? esc(s.slice(0, 110)) + '…' : esc(s);
+    }
+
+    function extractImgUrl(raw) {
+      if (!raw) return '';
+      const t = raw.trim();
+      if (t.startsWith('<img')) { const m = t.match(/src=["']([^"']+)["']/i); return m ? m[1] : ''; }
+      if (t.startsWith('http') || t.startsWith('data:image')) return t;
+      return '';
+    }
+
+    /* ===== ADD / EDIT MODAL ===== */
+    function openModal(mode, rowIndex = null) {
+      state.modalMode = mode; state.editingRowIndex = rowIndex;
+      const sheetObj = state.data[state.activeTab];
+      const headers = sheetObj.headers;
+      const existing = mode === 'edit' ? (sheetObj.rows.find(r => r.rowIndex === rowIndex)?.values || []) : headers.map(() => '');
+      document.getElementById('modalTitle').textContent = `${mode === 'add' ? 'Add New' : 'Update'} — ${state.activeTab}`;
+
+      let html = '';
+      headers.forEach((h, idx) => {
+        const val = existing[idx] || '', upper = h.toUpperCase();
+        if (state.activeTab === 'RESTAURANTMENUDB' && upper === 'VARIANTS') {
+          let entries = [];
+          try { entries = Object.entries(JSON.parse(val)); } catch (e) { entries = [['Standard', '']]; }
+          if (!entries.length) entries = [['Standard', '']];
+          const presets = (state.data.MENUSETINGS?.rows || [])
+            .map(r => `<button type="button" class="btn btn-ghost btn-sm" onclick="addVariantRow('${esc(r.values[1].trim())}','')">+ ${esc(r.values[1].trim())}</button>`).join(' ');
+          html += `<div class="field"><label>Variants &amp; Prices (₹)</label>
+            <div style="margin-bottom:8px; display:flex; gap:6px; flex-wrap:wrap;">${presets}<button type="button" class="btn btn-ghost btn-sm" onclick="addVariantRow('','')">+ Custom</button></div>
+            <div id="variantsContainer">${entries.map(([k, v]) => variantRowHtml(k, v)).join('')}</div></div>`;
+          return;
+        }
+        if (upper.includes('STETUS') || upper === 'STATUS') {
+          const opts = state.activeTab === 'user' ? ['Active', 'Inactive'] : ['open', 'in-progress', 'confirmed', 'closed', 'cancelled'];
+          html += `<div class="field"><label>${esc(h)}</label><select data-col="${idx}">
+            ${opts.map(o => `<option value="${o}" ${val.toLowerCase() === o.toLowerCase() ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+          return;
+        }
+        const isAutoId = mode === 'add' && idx === 0 && ['RESTAURANTMENUDB', 'EVENTDB', 'from', 'MENUSETINGS'].includes(state.activeTab);
+        html += `<div class="field"><label>${esc(h)} ${isAutoId ? '(Auto-ID if blank)' : ''}</label>
+          <input type="text" data-col="${idx}" value="${esc(val)}" placeholder="Enter ${esc(h)}"></div>`;
+      });
+
+      if (state.activeTab === 'RESTAURANTMENUDB') {
+        html += `<div class="field"><label>Reason for Update (UPDATE_LOGS)</label><input type="text" id="updateReasonInput" placeholder="e.g. Rate change"></div>`;
+      }
+      document.getElementById('modalFields').innerHTML = html;
+      document.getElementById('recordModal').classList.add('open');
+    }
+
+    function variantRowHtml(k, v) {
+      return `<div class="variant-row">
+        <input type="text" class="var-key" placeholder="Size" value="${esc(k)}">
+        <input type="text" class="var-val" placeholder="Price" value="${esc(v)}">
+        <button type="button" class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>
+      </div>`;
+    }
+    function addVariantRow(k, v) { document.getElementById('variantsContainer').insertAdjacentHTML('beforeend', variantRowHtml(k, v)); }
+    function closeModal() { document.getElementById('recordModal').classList.remove('open'); }
+
+    async function submitRecord(e) {
+      e.preventDefault();
+      const headers = state.data[state.activeTab].headers;
+      const values = new Array(headers.length).fill('');
+      document.querySelectorAll('#modalFields [data-col]').forEach(el => { values[parseInt(el.dataset.col, 10)] = el.value.trim(); });
+
+      if (state.activeTab === 'RESTAURANTMENUDB') {
+        const varIdx = headers.findIndex(h => h.toUpperCase() === 'VARIANTS');
+        const obj = {};
+        document.querySelectorAll('#variantsContainer .variant-row').forEach(row => {
+          const k = row.querySelector('.var-key').value.trim(), v = row.querySelector('.var-val').value.trim();
+          if (k) obj[k] = v;
+        });
+        values[varIdx] = JSON.stringify(obj);
+      }
+
+      const reason = document.getElementById('updateReasonInput')?.value.trim() || '';
+      showLoader(true);
+      try {
+        const payload = state.modalMode === 'add'
+          ? { action: 'addRecord', syncCode: state.syncCode, username: state.user, sheetName: state.activeTab, rowValues: values, reason }
+          : { action: 'updateRecord', syncCode: state.syncCode, username: state.user, sheetName: state.activeTab, rowIndex: state.editingRowIndex, rowValues: values, reason };
+
+        const res = await apiCall(payload);
+        showLoader(false);
+        if (!res.ok) { showToast(res.error || 'Failed.', true); return; }
+        if (state.activeTab === 'SYNC_CONFIG' && values[0]) {
+          state.syncCode = values[0];
+          saveSession();
+        }
+        state.data = res.data;
+        closeModal();
+        renderAll();
+        if (state.activeTab === 'RESTAURANTMENUDB') reloadMenuFrame();
+        showToast(res.message);
+      } catch (err) { showLoader(false); showToast('Save failed: ' + err.message, true); }
+    }
+
+    async function confirmDelete(rowIndex) {
+      if (!confirm(`Delete row #${rowIndex} from ${state.activeTab}?`)) return;
+      showLoader(true);
+      try {
+        const res = await apiCall({
+          action: 'deleteRecord', syncCode: state.syncCode, username: state.user,
+          sheetName: state.activeTab, rowIndex, reason: 'Deleted via Admin Portal'
+        });
+        showLoader(false);
+        if (!res.ok) { showToast(res.error || 'Delete failed.', true); return; }
+        state.data = res.data;
+        renderAll();
+        if (state.activeTab === 'RESTAURANTMENUDB') reloadMenuFrame();
+        showToast(res.message);
+      } catch (err) { showLoader(false); showToast('Delete failed: ' + err.message, true); }
+    }
+
+    function showLoader(show) { document.getElementById('loader').style.display = show ? 'flex' : 'none'; }
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.className = 'toast' + (isError ? ' error' : ''); t.style.display = 'block';
+      clearTimeout(window._tt); window._tt = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+    function esc(str) {
+      return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+  </script>
+</body>
+</html>
