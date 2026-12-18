@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Stock Checklist | Deepanshu Restaurant</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .app-container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 12px 14px 64px;
+    }
+
+    /* Sticky Mobile App Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(241, 245, 249, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      padding: 12px 0 14px;
+      margin: 0 -14px 12px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .app-header p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Top Loading Line Animation */
+    .loading-line {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 100%;
+      background: transparent;
+      z-index: 1200;
+      overflow: hidden;
+    }
+
+    .loading-line::after {
+      content: "";
+      display: block;
+      position: absolute;
+      height: 100%;
+      width: 40%;
+      background: linear-gradient(90deg, var(--primary), #60a5fa, var(--primary));
+      border-radius: 999px;
+      animation: loadingLineMove 1.1s infinite ease-in-out;
+    }
+
+    @keyframes loadingLineMove {
+      0% { left: -40%; width: 35%; }
+      50% { width: 55%; }
+      100% { left: 100%; width: 35%; }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 14px 0;
+      color: var(--text-main);
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    .req {
+      color: var(--danger);
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .input-with-icon {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    #itemSearch {
+      padding-left: 38px;
+      padding-right: 36px;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .dropdown-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin: 4px 0 0;
+      padding: 0;
+      list-style: none;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 50;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .dropdown-list li {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dropdown-list li:last-child {
+      border-bottom: none;
+    }
+
+    .dropdown-list li:hover,
+    .dropdown-list li:active {
+      background-color: #eff6ff;
+    }
+
+    .dd-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .dd-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .selected-item-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+
+    .item-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+
+    .meta-label {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.4px;
+    }
+
+    .stock-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .add-btn {
+      height: 45px;
+      white-space: nowrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #cbd5e1;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      color: var(--text-main);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+    }
+
+    .checklist-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .checklist-table th,
+    .checklist-table td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .checklist-table th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      background: #f8fafc;
+    }
+
+    .inline-edit-input {
+      width: 72px !important;
+      padding: 6px 8px !important;
+      font-size: 0.9rem !important;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .mt-16 {
+      margin-top: 16px;
+    }
+
+    .review-meta {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .review-meta span {
+      color: var(--text-muted);
+    }
+
+    .review-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .success-card {
+      text-align: center;
+      padding: 28px 20px;
+    }
+
+    .success-icon {
+      width: 60px;
+      height: 60px;
+      background: #dcfce7;
+      color: var(--success);
+      font-size: 2rem;
+      font-weight: bold;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .success-subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .success-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .spinner-card {
+      background: #fff;
+      padding: 24px 32px;
+      border-radius: 12px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 4px solid #e2e8f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      z-index: 1100;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+      max-width: 90%;
+      text-align: center;
+    }
+
+    .toast.error {
+      background: var(--danger);
+    }
+
+    .toast.success {
+      background: var(--success);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+    }
+
+    .modal-card p {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .item-meta-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .review-actions {
+        grid-template-columns: 1fr;
+      }
+      .stock-input-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn {
+        min-height: 46px;
+      }
+      .card {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Loading Line Animation -->
+  <div id="loadingLine" class="loading-line hidden"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="overlay hidden">
+    <div class="spinner-card">
+      <div class="spinner"></div>
+      <p id="loadingText">Loading items...</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Custom Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Remove Item?</h3>
+      <p id="deleteModalText">Are you sure you want to remove this item from the checklist?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <h1>Deepanshu Restaurant</h1>
+        <p>Daily Item Stock Checklist</p>
+      </div>
+    </header>
+
+    <!-- VIEW 1: ENTRY & CHECKLIST -->
+    <main id="entryView">
+      <!-- User Info Card -->
+      <section class="card">
+        <div class="form-group">
+          <label for="userName">Staff / User Name <span class="req">*</span></label>
+          <input type="text" id="userName" placeholder="Enter your full name" autocomplete="name">
+        </div>
+      </section>
+
+      <!-- Search & Add Item Card -->
+      <section class="card">
+        <h2 class="section-title">Add Stock Item</h2>
+        <div class="form-group search-wrapper">
+          <label for="itemSearch">Search Item (Name or ID)</label>
+          <div class="input-with-icon">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="itemSearch" placeholder="e.g. Paneer or ITM004" autocomplete="off">
+            <button type="button" id="clearSearchBtn" class="clear-btn hidden" title="Clear search">&times;</button>
+          </div>
+          <ul id="searchDropdown" class="dropdown-list hidden"></ul>
+        </div>
+
+        <!-- Selected Item Details -->
+        <div id="selectedItemBox" class="selected-item-box hidden">
+          <div class="item-meta-grid">
+            <div>
+              <span class="meta-label">Item Name</span>
+              <strong id="selItemName">-</strong>
+            </div>
+            <div>
+              <span class="meta-label">Item ID</span>
+              <strong id="selItemId">-</strong>
+            </div>
+            <div>
+              <span class="meta-label">Previous Stock</span>
+              <strong id="selPrevStock">-</strong>
+            </div>
+          </div>
+
+          <div class="stock-input-row">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+              <label for="currentStock">Current Stock (<span id="selUnitLabel">Unit</span>) <span class="req">*</span></label>
+              <input type="number" id="currentStock" step="any" min="0" inputmode="decimal" placeholder="Enter quantity (e.g. 10)">
+            </div>
+            <button type="button" id="addItemBtn" class="btn btn-primary add-btn">Add Item</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Selected Items List Card -->
+      <section class="card">
+        <div class="list-header">
+          <h2 class="section-title" style="margin: 0;">Selected Items</h2>
+          <span class="badge" id="itemCountBadge">0 Items</span>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <p>No items added yet. Search and select an item above to start your checklist.</p>
+        </div>
+
+        <div id="checklistTableWrapper" class="table-responsive hidden">
+          <table class="checklist-table">
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>ID</th>
+                <th>Stock</th>
+                <th style="text-align: right;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="checklistTbody"></tbody>
+          </table>
+        </div>
+
+        <button type="button" id="reviewBtn" class="btn btn-primary btn-block mt-16" disabled>
+          Review Final Checklist
+        </button>
+      </section>
+    </main>
+
+    <!-- VIEW 2: FINAL REVIEW -->
+    <main id="reviewView" class="hidden">
+      <section class="card">
+        <h2 class="section-title">Final Checklist Review</h2>
+        <div class="review-meta">
+          <div><span>Checklist ID:</span> <strong id="revChecklistId">Auto-generated on submit</strong></div>
+          <div><span>User Name:</span> <strong id="revUserName">-</strong></div>
+          <div><span>Date &amp; Time:</span> <strong id="revDateTime">-</strong></div>
+          <div><span>Total Items:</span> <strong id="revTotalItems">0</strong></div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="checklist-table">
+            <thead>
+              <tr>
+                <th>Item ID</th>
+                <th>Item Name</th>
+                <th style="text-align: right;">Current Stock</th>
+              </tr>
+            </thead>
+            <tbody id="reviewTbody"></tbody>
+          </table>
+        </div>
+
+        <div class="review-actions">
+          <button type="button" id="backToEditBtn" class="btn btn-secondary">Back to Edit Checklist</button>
+          <button type="button" id="generatePdfBtn" class="btn btn-success">Generate Checklist PDF</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 3: SUCCESS SCREEN -->
+    <main id="successView" class="hidden">
+      <section class="card success-card">
+        <div class="success-icon">✓</div>
+        <h2>Checklist Saved Successfully!</h2>
+        <p class="success-subtitle">Your PDF has been generated and logged in Google Sheets.</p>
+        
+        <div class="review-meta" style="text-align: left; margin: 20px 0;">
+          <div><span>Checklist ID:</span> <strong id="sucChecklistId">-</strong></div>
+          <div><span>Status:</span> <strong style="color: #16a34a;">Saved &amp; Archived</strong></div>
+        </div>
+
+        <div class="success-actions">
+          <a id="openPdfLink" href="#" target="_blank" class="btn btn-primary btn-block">Open PDF</a>
+          <a id="downloadPdfLink" href="#" target="_blank" class="btn btn-secondary btn-block">Download PDF</a>
+          <button type="button" id="newChecklistBtn" class="btn btn-outline btn-block">Start New Checklist</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * ==========================================
+     * APNA GOOGLE APPS SCRIPT WEB APP URL YAHAN DALEIN
+     * ==========================================
+     */
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwu_82p4ksUM04-NTAxCdFv8nXOwkCq6lzQWVMdoFolDgX5F6tyhNNYTlym1zCD_ahp/exec';
+
+    /**
+     * Application State
+     */
+    let masterItems = [];
+    let selectedItem = null;
+    let checklist = [];
+    let editingItemId = null;
+    let pendingDeleteId = null;
+    let isSubmitting = false;
+
+    // DOM Elements
+    const loadingLine = document.getElementById('loadingLine');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const toastEl = document.getElementById('toast');
+    const itemSearchInput = document.getElementById('itemSearch');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchDropdown = document.getElementById('searchDropdown');
+    const selectedItemBox = document.getElementById('selectedItemBox');
+    const currentStockInput = document.getElementById('currentStock');
+    const addItemBtn = document.getElementById('addItemBtn');
+    const checklistTbody = document.getElementById('checklistTbody');
+    const checklistTableWrapper = document.getElementById('checklistTableWrapper');
+    const emptyState = document.getElementById('emptyState');
+    const itemCountBadge = document.getElementById('itemCountBadge');
+    const reviewBtn = document.getElementById('reviewBtn');
+
+    // Initialization
+    document.addEventListener('DOMContentLoaded', () => {
+      loadMasterItems();
+      bindEvents();
+    });
+
+    function loadMasterItems() {
+      if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_WEB_APP_URL')) {
+        showToast('Please set your WEB_APP_URL in Index.html', 'error');
+        return;
+      }
+      showLoading('Loading active items...');
+      fetch(WEB_APP_URL + '?action=getItems')
+        .then(res => res.json())
+        .then(data => {
+          hideLoading();
+          if (data && data.success) {
+            masterItems = data.items || [];
+          } else {
+            showToast((data && data.message) || 'Failed to load items.', 'error');
+          }
+        })
+        .catch(err => {
+          hideLoading();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    }
+
+    function bindEvents() {
+      itemSearchInput.addEventListener('input', handleSearchInput);
+      itemSearchInput.addEventListener('focus', handleSearchInput);
+
+      clearSearchBtn.addEventListener('click', () => {
+        itemSearchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        searchDropdown.classList.add('hidden');
+        resetSelectedItem();
+        itemSearchInput.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-wrapper')) {
+          searchDropdown.classList.add('hidden');
+        }
+      });
+
+      addItemBtn.addEventListener('click', handleAddItem);
+      currentStockInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAddItem();
+      });
+
+      reviewBtn.addEventListener('click', showReviewScreen);
+      document.getElementById('backToEditBtn').addEventListener('click', () => switchView('entryView'));
+      document.getElementById('generatePdfBtn').addEventListener('click', handleFinalSubmit);
+      document.getElementById('newChecklistBtn').addEventListener('click', resetApplication);
+      document.getElementById('confirmDeleteBtn').addEventListener('click', confirmDeleteItem);
+    }
+
+    function handleSearchInput() {
+      const query = itemSearchInput.value.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+      const matches = masterItems.filter(item =>
+        item.itemName.toLowerCase().includes(query) ||
+        item.itemId.toLowerCase().includes(query)
+      );
+
+      searchDropdown.innerHTML = '';
+      if (matches.length === 0) {
+        const li = document.createElement('li');
+        li.style.color = '#64748b';
+        li.style.cursor = 'default';
+        li.textContent = 'No matching active items found';
+        searchDropdown.appendChild(li);
+      } else {
+        matches.forEach(item => {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <div>
+              <div class="dd-name">${escapeHtml(item.itemName)}</div>
+              <div class="dd-meta">${escapeHtml(item.itemId)} &bull; Prev: ${item.previousStock} ${escapeHtml(item.unit)}</div>
+            </div>
+            <span class="badge">${escapeHtml(item.unit)}</span>
+          `;
+          li.addEventListener('click', () => selectItem(item));
+          searchDropdown.appendChild(li);
+        });
+      }
+      searchDropdown.classList.remove('hidden');
+    }
+
+    function selectItem(item) {
+      selectedItem = item;
+      itemSearchInput.value = `${item.itemName} (${item.itemId})`;
+      clearSearchBtn.classList.remove('hidden');
+      searchDropdown.classList.add('hidden');
+
+      document.getElementById('selItemName').textContent = item.itemName;
+      document.getElementById('selItemId').textContent = item.itemId;
+      document.getElementById('selPrevStock').textContent = `${item.previousStock} ${item.unit}`;
+      document.getElementById('selUnitLabel').textContent = item.unit;
+
+      currentStockInput.value = '';
+      selectedItemBox.classList.remove('hidden');
+      currentStockInput.focus();
+    }
+
+    function resetSelectedItem() {
+      selectedItem = null;
+      selectedItemBox.classList.add('hidden');
+      currentStockInput.value = '';
+    }
+
+    function handleAddItem() {
+      if (!selectedItem) {
+        showToast('Please search and select an item first.', 'error');
+        return;
+      }
+
+      if (checklist.some(i => i.itemId === selectedItem.itemId)) {
+        showToast(`${selectedItem.itemName} is already in your checklist.`, 'error');
+        return;
+      }
+
+      const rawVal = currentStockInput.value.trim();
+      const stockVal = Number(rawVal);
+
+      if (rawVal === '' || isNaN(stockVal) || stockVal < 0) {
+        showToast('Please enter a valid stock quantity (0 or greater).', 'error');
+        currentStockInput.focus();
+        return;
+      }
+
+      checklist.push({
+        itemId: selectedItem.itemId,
+        itemName: selectedItem.itemName,
+        previousStock: selectedItem.previousStock,
+        unit: selectedItem.unit,
+        currentStock: stockVal
+      });
+
+      showToast(`Added ${selectedItem.itemName} (${stockVal} ${selectedItem.unit})`, 'success');
+      itemSearchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      resetSelectedItem();
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      itemCountBadge.textContent = `${checklist.length} Item${checklist.length === 1 ? '' : 's'}`;
+      reviewBtn.disabled = checklist.length === 0;
+
+      if (checklist.length === 0) {
+        emptyState.classList.remove('hidden');
+        checklistTableWrapper.classList.add('hidden');
+        checklistTbody.innerHTML = '';
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      checklistTableWrapper.classList.remove('hidden');
+      checklistTbody.innerHTML = '';
+
+      checklist.forEach(item => {
+        const tr = document.createElement('tr');
+        const isEditing = editingItemId === item.itemId;
+
+        if (isEditing) {
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(item.itemName)}</strong></td>
+            <td>${escapeHtml(item.itemId)}</td>
+            <td>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="number" step="any" min="0" inputmode="decimal" 
+                       class="inline-edit-input" id="editInput-${item.itemId}" value="${item.currentStock}">
+                <span style="font-size:0.8rem;">${escapeHtml(item.unit)}</span>
+              </div>
+            </td>
+            <td>
+              <div class="action-btns">
+                <button type="button" class="btn btn-success btn-sm" onclick="saveEdit('${item.itemId}')">Save</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEdit()">Cancel</button>
+              </div>
+            </td>
+          `;
+        } else {
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(item.itemName)}</strong></td>
+            <td>${escapeHtml(item.itemId)}</td>
+            <td><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
+            <td>
+              <div class="action-btns">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('${item.itemId}')">Edit</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteModal('${item.itemId}')">Delete</button>
+              </div>
+            </td>
+          `;
+        }
+        checklistTbody.appendChild(tr);
+      });
+    }
+
+    window.startEdit = function(itemId) {
+      editingItemId = itemId;
+      renderChecklist();
+      const input = document.getElementById(`editInput-${itemId}`);
+      if (input) input.focus();
+    };
+
+    window.cancelEdit = function() {
+      editingItemId = null;
+      renderChecklist();
+    };
+
+    window.saveEdit = function(itemId) {
+      const input = document.getElementById(`editInput-${itemId}`);
+      const rawVal = input ? input.value.trim() : '';
+      const newVal = Number(rawVal);
+
+      if (rawVal === '' || isNaN(newVal) || newVal < 0) {
+        showToast('Please enter a valid non-negative stock quantity.', 'error');
+        if (input) input.focus();
+        return;
+      }
+
+      const idx = checklist.findIndex(i => i.itemId === itemId);
+      if (idx !== -1) {
+        checklist[idx].currentStock = newVal;
+        showToast(`Updated stock for ${checklist[idx].itemName}`, 'success');
+      }
+      editingItemId = null;
+      renderChecklist();
+    };
+
+    window.openDeleteModal = function(itemId) {
+      const item = checklist.find(i => i.itemId === itemId);
+      if (!item) return;
+      pendingDeleteId = itemId;
+      document.getElementById('deleteModalText').textContent = 
+        `Remove "${item.itemName} (${item.itemId})" from this checklist?`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    };
+
+    window.closeDeleteModal = function() {
+      pendingDeleteId = null;
+      document.getElementById('deleteModal').classList.add('hidden');
+    };
+
+    function confirmDeleteItem() {
+      if (pendingDeleteId) {
+        checklist = checklist.filter(i => i.itemId !== pendingDeleteId);
+        if (editingItemId === pendingDeleteId) editingItemId = null;
+        showToast('Item removed from checklist.', 'success');
+        renderChecklist();
+      }
+      closeDeleteModal();
+    }
+
+    function showReviewScreen() {
+      const userName = document.getElementById('userName').value.trim();
+      if (!userName) {
+        showToast('Please enter your User Name before reviewing.', 'error');
+        document.getElementById('userName').focus();
+        return;
+      }
+      if (checklist.length === 0) {
+        showToast('Your checklist is empty. Please add at least one item.', 'error');
+        return;
+      }
+
+      document.getElementById('revUserName').textContent = userName;
+      document.getElementById('revDateTime').textContent = new Date().toLocaleString();
+      document.getElementById('revTotalItems').textContent = checklist.length;
+
+      const revTbody = document.getElementById('reviewTbody');
+      revTbody.innerHTML = '';
+      checklist.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(item.itemId)}</td>
+          <td><strong>${escapeHtml(item.itemName)}</strong></td>
+          <td style="text-align: right;"><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
+        `;
+        revTbody.appendChild(tr);
+      });
+
+      switchView('reviewView');
+      window.scrollTo(0, 0);
+    }
+
+    function handleFinalSubmit() {
+      if (isSubmitting) return;
+      const userName = document.getElementById('userName').value.trim();
+
+      isSubmitting = true;
+      const btn = document.getElementById('generatePdfBtn');
+      btn.disabled = true;
+      showLoading('Generating A4 PDF & saving to Google Sheets...');
+
+      const payload = {
+        userName: userName,
+        items: checklist.map(i => ({
+          itemId: i.itemId,
+          currentStock: i.currentStock
+        }))
+      };
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(res => {
+          isSubmitting = false;
+          btn.disabled = false;
+          hideLoading();
+
+          if (res && res.success) {
+            document.getElementById('sucChecklistId').textContent = res.checklistId;
+            document.getElementById('openPdfLink').href = res.pdfUrl;
+            document.getElementById('downloadPdfLink').href = res.downloadUrl;
+            switchView('successView');
+            showToast(res.message, 'success');
+            window.scrollTo(0, 0);
+          } else {
+            showToast((res && res.message) || 'Submission failed.', 'error');
+          }
+        })
+        .catch(err => {
+          isSubmitting = false;
+          btn.disabled = false;
+          hideLoading();
+          showToast('Server error: ' + err.message, 'error');
+        });
+    }
+
+    function resetApplication() {
+      checklist = [];
+      editingItemId = null;
+      resetSelectedItem();
+      itemSearchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderChecklist();
+      switchView('entryView');
+      window.scrollTo(0, 0);
+    }
+
+    function switchView(viewId) {
+      ['entryView', 'reviewView', 'successView'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
+    }
+
+    function showLoading(text) {
+      loadingText.textContent = text || 'Please wait...';
+      loadingLine.classList.remove('hidden');
+      loadingOverlay.classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      loadingLine.classList.add('hidden');
+      loadingOverlay.classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      toastEl.textContent = message;
+      toastEl.className = 'toast ' + type;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 3500);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
