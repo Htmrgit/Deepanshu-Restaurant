@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Stock Checklist | Deepanshu Restaurant</title>
   <style>
     :root {
@@ -25,9 +26,13 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      overscroll-behavior-x: none;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background-color: var(--bg);
       color: var(--text-main);
@@ -35,9 +40,11 @@
     }
 
     .app-container {
+      width: 100%;
       max-width: 680px;
       margin: 0 auto;
       padding: 12px 14px 64px;
+      overflow-x: hidden;
     }
 
     /* Sticky Mobile App Header */
@@ -49,8 +56,8 @@
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       text-align: center;
-      padding: 12px 0 14px;
-      margin: 0 -14px 12px;
+      padding: 12px 14px 14px;
+      margin: 0 0 12px;
       border-bottom: 1px solid rgba(226, 232, 240, 0.8);
     }
 
@@ -357,7 +364,10 @@
     }
 
     .table-responsive {
+      width: 100%;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .checklist-table {
@@ -596,6 +606,38 @@
     </div>
   </div>
 
+  <!-- Add New Item Modal -->
+  <div id="addNewItemModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Add New Item to Sheet</h3>
+      <p style="margin-bottom: 14px;">This item will be saved to <strong>ITEM_MASTER</strong> with an auto-generated ID.</p>
+      <div class="form-group">
+        <label for="newItemName">Item Name <span class="req">*</span></label>
+        <input type="text" id="newItemName" placeholder="e.g. Onion or Masala Chai">
+      </div>
+      <div class="form-group">
+        <label for="newItemPrevStock">Previous / Opening Stock <span class="req">*</span></label>
+        <input type="number" id="newItemPrevStock" step="any" min="0" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label for="newItemUnit">Unit <span class="req">*</span></label>
+        <input type="text" id="newItemUnit" list="unitOptions" placeholder="Select or type unit (e.g. Kg)">
+        <datalist id="unitOptions">
+          <option value="Kg"></option>
+          <option value="Pcs"></option>
+          <option value="Bottle"></option>
+          <option value="Ltr"></option>
+          <option value="Packet"></option>
+          <option value="Box"></option>
+        </datalist>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeAddNewItemModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveNewItemBtn" onclick="handleSaveNewItem()">Save Item</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app-container">
     <!-- Header -->
     <header class="app-header">
@@ -609,15 +651,22 @@
     <main id="entryView">
       <!-- User Info Card -->
       <section class="card">
-        <div class="form-group">
+        <div class="form-group" style="margin-bottom: 0;">
           <label for="userName">Staff / User Name <span class="req">*</span></label>
-          <input type="text" id="userName" placeholder="Enter your full name" autocomplete="name">
+          <input type="text" id="userName" list="userNameOptions" placeholder="Select Amit / Manohar or type name" autocomplete="off">
+          <datalist id="userNameOptions">
+            <option value="Amit"></option>
+            <option value="Manohar"></option>
+          </datalist>
         </div>
       </section>
 
       <!-- Search & Add Item Card -->
       <section class="card">
-        <h2 class="section-title">Add Stock Item</h2>
+        <div class="list-header" style="margin-bottom: 12px;">
+          <h2 class="section-title" style="margin: 0;">Add Stock Item</h2>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openAddNewItemModal()">+ New Item</button>
+        </div>
         <div class="form-group search-wrapper">
           <label for="itemSearch">Search Item (Name or ID)</label>
           <div class="input-with-icon">
@@ -1022,6 +1071,76 @@
     window.closeDeleteModal = function() {
       pendingDeleteId = null;
       document.getElementById('deleteModal').classList.add('hidden');
+    };
+
+    // Add New Item Modal Functions
+    window.openAddNewItemModal = function() {
+      document.getElementById('newItemName').value = '';
+      document.getElementById('newItemPrevStock').value = '0';
+      document.getElementById('newItemUnit').value = '';
+      document.getElementById('addNewItemModal').classList.remove('hidden');
+      document.getElementById('newItemName').focus();
+    };
+
+    window.closeAddNewItemModal = function() {
+      document.getElementById('addNewItemModal').classList.add('hidden');
+    };
+
+    window.handleSaveNewItem = function() {
+      const itemName = document.getElementById('newItemName').value.trim();
+      const prevStockRaw = document.getElementById('newItemPrevStock').value.trim();
+      const unit = document.getElementById('newItemUnit').value.trim();
+      const prevStock = Number(prevStockRaw);
+
+      if (!itemName) {
+        showToast('Please enter Item Name.', 'error');
+        document.getElementById('newItemName').focus();
+        return;
+      }
+      if (prevStockRaw === '' || isNaN(prevStock) || prevStock < 0) {
+        showToast('Please enter a valid stock value (0 or greater).', 'error');
+        document.getElementById('newItemPrevStock').focus();
+        return;
+      }
+      if (!unit) {
+        showToast('Please enter or select a Unit.', 'error');
+        document.getElementById('newItemUnit').focus();
+        return;
+      }
+
+      const btn = document.getElementById('saveNewItemBtn');
+      btn.disabled = true;
+      showLoading('Saving new item to Google Sheet...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'addItem',
+          itemName: itemName,
+          previousStock: prevStock,
+          unit: unit
+        })
+      })
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          hideLoading();
+          if (res && res.success && res.item) {
+            masterItems.push(res.item);
+            closeAddNewItemModal();
+            showToast(res.message, 'success');
+            // Auto-select the newly added item so staff can immediately enter current stock
+            selectItem(res.item);
+          } else {
+            showToast((res && res.message) || 'Failed to add item.', 'error');
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          hideLoading();
+          showToast('Connection error: ' + err.message, 'error');
+        });
     };
 
     function confirmDeleteItem() {
