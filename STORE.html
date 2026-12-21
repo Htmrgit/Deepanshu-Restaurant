@@ -8,6 +8,7 @@
     :root {
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --primary-light: #eff6ff;
       --success: #16a34a;
       --success-hover: #15803d;
       --danger: #dc2626;
@@ -17,7 +18,7 @@
       --text-main: #0f172a;
       --text-muted: #64748b;
       --border: #e2e8f0;
-      --radius: 12px;
+      --radius: 14px;
       --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
     }
 
@@ -39,39 +40,136 @@
       line-height: 1.5;
     }
 
+    /* ================= LOGIN SCREEN ================= */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      background: linear-gradient(160deg, #eff6ff 0%, #f1f5f9 55%, #e2e8f0 100%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.12);
+      border: 1px solid var(--border);
+    }
+
+    .login-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 8px 16px rgba(37, 99, 235, 0.25);
+    }
+
+    .login-card h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    .login-subtitle {
+      margin: 4px 0 22px;
+      font-size: 0.85rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 54px;
+    }
+
+    .toggle-pass-btn {
+      position: absolute;
+      right: 10px;
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px;
+    }
+
+    /* ================= MAIN APP SHELL ================= */
     .app-container {
       width: 100%;
       max-width: 680px;
       margin: 0 auto;
-      padding: 12px 14px 64px;
+      padding: 10px 14px 96px;
       overflow-x: hidden;
     }
 
-    /* Sticky Mobile App Header */
     .app-header {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(241, 245, 249, 0.92);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      text-align: center;
-      padding: 12px 14px 14px;
+      background: rgba(241, 245, 249, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 4px 12px;
       margin: 0 0 12px;
-      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .brand {
+      min-width: 0;
     }
 
     .app-header h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.18rem;
       font-weight: 700;
       color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .app-header p {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
+      margin: 1px 0 0;
+      font-size: 0.76rem;
       color: var(--text-muted);
+    }
+
+    .logout-btn {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .logout-btn:active {
+      background: #fee2e2;
+      color: var(--danger);
+      border-color: #fecaca;
     }
 
     /* Top Loading Line Animation */
@@ -106,16 +204,87 @@
     .card {
       background: var(--card-bg);
       border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
       border: 1px solid var(--border);
     }
 
+    /* Quick Last PDF Banner on Home Screen */
+    .last-pdf-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .last-pdf-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pdf-icon-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: #fee2e2;
+      color: #dc2626;
+      font-weight: 800;
+      font-size: 0.72rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      letter-spacing: 0.4px;
+    }
+
+    .last-pdf-text {
+      min-width: 0;
+    }
+
+    .last-pdf-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary);
+      letter-spacing: 0.4px;
+    }
+
+    .last-pdf-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .last-pdf-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .last-pdf-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .section-title {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 600;
-      margin: 0 0 14px 0;
+      margin: 0 0 12px 0;
       color: var(--text-main);
     }
 
@@ -126,29 +295,30 @@
 
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 600;
       margin-bottom: 6px;
       color: #334155;
     }
 
-    .req {
-      color: var(--danger);
-    }
+    .req { color: var(--danger); }
+    .opt { color: var(--text-muted); font-weight: 400; font-size: 0.78rem; }
 
     input[type="text"],
-    input[type="number"] {
+    input[type="password"],
+    input[type="number"],
+    select {
       width: 100%;
       padding: 12px 14px;
       font-size: 1rem;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #fff;
       color: var(--text-main);
       transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    input:focus {
+    input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
@@ -169,7 +339,7 @@
       pointer-events: none;
     }
 
-    #itemSearch {
+    #itemSearch, #manageItemSearch {
       padding-left: 38px;
       padding-right: 36px;
     }
@@ -192,7 +362,7 @@
       right: 0;
       background: #fff;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       margin: 4px 0 0;
       padding: 0;
       list-style: none;
@@ -211,29 +381,15 @@
       align-items: center;
     }
 
-    .dropdown-list li:last-child {
-      border-bottom: none;
-    }
-
-    .dropdown-list li:hover,
-    .dropdown-list li:active {
-      background-color: #eff6ff;
-    }
-
-    .dd-name {
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-
-    .dd-meta {
-      font-size: 0.8rem;
-      color: var(--text-muted);
-    }
+    .dropdown-list li:last-child { border-bottom: none; }
+    .dropdown-list li:hover, .dropdown-list li:active { background-color: #eff6ff; }
+    .dd-name { font-weight: 600; font-size: 0.95rem; }
+    .dd-meta { font-size: 0.8rem; color: var(--text-muted); }
 
     .selected-item-box {
       background: #f8fafc;
       border: 1px solid #cbd5e1;
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 14px;
       margin-top: 12px;
     }
@@ -255,103 +411,77 @@
       letter-spacing: 0.4px;
     }
 
-    .stock-input-row {
-      display: flex;
+    .stock-inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      align-items: flex-end;
-    }
-
-    .add-btn {
-      height: 45px;
-      white-space: nowrap;
+      margin-bottom: 12px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 12px 18px;
-      font-size: 0.95rem;
+      gap: 6px;
+      padding: 12px 16px;
+      font-size: 0.94rem;
       font-weight: 600;
-      border-radius: 8px;
+      border-radius: 10px;
       border: none;
       cursor: pointer;
       text-decoration: none;
       transition: background-color 0.15s, opacity 0.15s;
     }
 
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-block {
-      width: 100%;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-    }
-
-    .btn-success {
-      background: var(--success);
-      color: #fff;
-    }
-
-    .btn-success:hover:not(:disabled) {
-      background: var(--success-hover);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-      color: #fff;
-    }
-
-    .btn-danger:hover:not(:disabled) {
-      background: var(--danger-hover);
-    }
-
-    .btn-secondary {
-      background: #e2e8f0;
-      color: var(--text-main);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: #cbd5e1;
-    }
-
-    .btn-outline {
-      background: transparent;
-      border: 1px solid #cbd5e1;
-      color: var(--text-main);
-    }
-
-    .btn-sm {
-      padding: 6px 10px;
-      font-size: 0.8rem;
-      border-radius: 6px;
-    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text-main); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-outline { background: transparent; border: 1px solid #cbd5e1; color: var(--text-main); }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 8px; }
 
     .list-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
     .badge {
       background: #dbeafe;
       color: #1e40af;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 999px;
     }
+
+    .badge-req {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-inactive { background: #f1f5f9; color: #64748b; }
 
     .empty-state {
       text-align: center;
@@ -359,7 +489,7 @@
       color: var(--text-muted);
       font-size: 0.9rem;
       background: #f8fafc;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px dashed #cbd5e1;
     }
 
@@ -373,44 +503,41 @@
     .checklist-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
 
-    .checklist-table th,
-    .checklist-table td {
-      padding: 10px 8px;
+    .checklist-table th, .checklist-table td {
+      padding: 10px 6px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
     }
 
     .checklist-table th {
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       text-transform: uppercase;
       color: var(--text-muted);
       background: #f8fafc;
     }
 
     .inline-edit-input {
-      width: 72px !important;
-      padding: 6px 8px !important;
-      font-size: 0.9rem !important;
+      width: 64px !important;
+      padding: 6px 6px !important;
+      font-size: 0.88rem !important;
     }
 
     .action-btns {
       display: flex;
-      gap: 6px;
+      gap: 5px;
       justify-content: flex-end;
     }
 
-    .mt-16 {
-      margin-top: 16px;
-    }
+    .mt-16 { margin-top: 16px; }
 
     .review-meta {
       background: #f8fafc;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 12px 14px;
       margin-bottom: 16px;
       display: grid;
@@ -418,15 +545,131 @@
       font-size: 0.9rem;
     }
 
-    .review-meta span {
-      color: var(--text-muted);
-    }
+    .review-meta span { color: var(--text-muted); }
 
     .review-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
       margin-top: 18px;
+    }
+
+    /* ================= ITEM MANAGER CARDS ================= */
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .item-manager-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .manage-item-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .manage-item-info {
+      min-width: 0;
+    }
+
+    .manage-item-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .manage-item-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--text-main);
+    }
+
+    .manage-item-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ================= RECENT PDFs LIST ================= */
+    .pdf-history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pdf-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .pdf-card.latest-highlight {
+      border: 1.5px solid var(--primary);
+      background: linear-gradient(180deg, #eff6ff 0%, #ffffff 45%);
+    }
+
+    .pdf-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pdf-card-meta {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pdf-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .latest-pill {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
     }
 
     .success-card {
@@ -448,21 +691,62 @@
       margin-bottom: 12px;
     }
 
-    .success-subtitle {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      margin-top: 4px;
+    .success-subtitle { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+    .success-actions { display: flex; flex-direction: column; gap: 10px; }
+
+    /* ================= BOTTOM NAVIGATION (3 TABS) ================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      z-index: 80;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
     }
 
-    .success-actions {
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-tab {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 6px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
     }
 
-    .hidden {
-      display: none !important;
+    .nav-tab svg { width: 21px; height: 21px; }
+    .nav-tab.active { color: var(--primary); }
+    .nav-tab.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 44px;
+      height: 3px;
+      background: var(--primary);
+      border-radius: 0 0 4px 4px;
     }
+
+    .hidden { display: none !important; }
 
     .overlay {
       position: fixed;
@@ -477,7 +761,7 @@
     .spinner-card {
       background: #fff;
       padding: 24px 32px;
-      border-radius: 12px;
+      border-radius: 14px;
       text-align: center;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
     }
@@ -492,34 +776,27 @@
       margin: 0 auto 12px;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 82px;
       left: 50%;
       transform: translateX(-50%);
       background: #0f172a;
       color: #fff;
       padding: 12px 20px;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
       font-weight: 500;
       z-index: 1100;
       box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
     }
 
-    .toast.error {
-      background: var(--danger);
-    }
-
-    .toast.success {
-      background: var(--success);
-    }
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
 
     .modal-backdrop {
       position: fixed;
@@ -534,47 +811,23 @@
 
     .modal-card {
       background: #fff;
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 20px;
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
     }
 
-    .modal-card h3 {
-      margin: 0 0 8px;
-      font-size: 1.15rem;
-    }
-
-    .modal-card p {
-      margin: 0 0 18px;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
+    .modal-card h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .modal-card p { margin: 0 0 16px; font-size: 0.88rem; color: var(--text-muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     @media (max-width: 480px) {
-      .item-meta-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-      .review-actions {
-        grid-template-columns: 1fr;
-      }
-      .stock-input-row {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      .btn {
-        min-height: 46px;
-      }
-      .card {
-        padding: 15px;
-      }
+      .item-meta-grid { grid-template-columns: 1fr 1fr; }
+      .review-actions { grid-template-columns: 1fr; }
+      .btn { min-height: 44px; }
+      .btn-sm { min-height: 34px; }
+      .card { padding: 14px; }
     }
   </style>
 </head>
@@ -587,17 +840,51 @@
   <div id="loadingOverlay" class="overlay hidden">
     <div class="spinner-card">
       <div class="spinner"></div>
-      <p id="loadingText">Loading items...</p>
+      <p id="loadingText">Please wait...</p>
     </div>
   </div>
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Custom Delete Confirmation Modal -->
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginView" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <h1>Store Stock Login</h1>
+      <p class="login-subtitle">Enter your Store Name &amp; Sync Code to continue</p>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+        <div class="form-group">
+          <label for="loginStoreName">Store Name <span class="req">*</span></label>
+          <input type="text" id="loginStoreName" placeholder="e.g. Deepanshu Restaurant" autocomplete="organization" required>
+        </div>
+
+        <div class="form-group">
+          <label for="loginSyncCode">Sync Code <span class="req">*</span></label>
+          <div class="password-wrap">
+            <input type="password" id="loginSyncCode" placeholder="Enter Sync Code" autocomplete="current-password" required>
+            <button type="button" class="toggle-pass-btn" id="toggleSyncCodeBtn" onclick="toggleSyncCodeVisibility()">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-block" style="margin-top: 6px;">
+          Verify &amp; Login
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <!-- Delete Item from Current Checklist Modal -->
   <div id="deleteModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3>Remove Item?</h3>
+      <h3>Remove from Checklist?</h3>
       <p id="deleteModalText">Are you sure you want to remove this item from the checklist?</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
@@ -606,22 +893,37 @@
     </div>
   </div>
 
-  <!-- Add New Item Modal -->
-  <div id="addNewItemModal" class="modal-backdrop hidden">
+  <!-- Permanently Delete Item from ITEM_MASTER Modal -->
+  <div id="deleteMasterModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3>Add New Item to Sheet</h3>
-      <p style="margin-bottom: 14px;">This item will be saved to <strong>ITEM_MASTER</strong> with an auto-generated ID.</p>
+      <h3>Delete Item Permanently?</h3>
+      <p id="deleteMasterModalText">This will delete the item from ITEM_MASTER sheet. Old PDFs and logs will stay safe.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeDeleteMasterModal()">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteMasterBtn" onclick="confirmDeleteMasterItem()">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Item Modal (Shared by Checklist & Item Manager) -->
+  <div id="itemFormModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="itemModalTitle">Add New Item</h3>
+      <p id="itemModalSubtitle">This item will be saved to <strong>ITEM_MASTER</strong>.</p>
+
+      <input type="hidden" id="modalEditItemId" value="">
+
       <div class="form-group">
-        <label for="newItemName">Item Name <span class="req">*</span></label>
-        <input type="text" id="newItemName" placeholder="e.g. Onion or Masala Chai">
+        <label for="modalItemName">Item Name <span class="req">*</span></label>
+        <input type="text" id="modalItemName" placeholder="e.g. Onion, Paneer or आटा">
       </div>
       <div class="form-group">
-        <label for="newItemPrevStock">Previous / Opening Stock <span class="req">*</span></label>
-        <input type="number" id="newItemPrevStock" step="any" min="0" inputmode="decimal" value="0">
+        <label for="modalItemPrevStock">Previous / Opening Stock <span class="req">*</span></label>
+        <input type="number" id="modalItemPrevStock" step="any" min="0" inputmode="decimal" value="0">
       </div>
       <div class="form-group">
-        <label for="newItemUnit">Unit <span class="req">*</span></label>
-        <input type="text" id="newItemUnit" list="unitOptions" placeholder="Select or type unit (e.g. Kg)">
+        <label for="modalItemUnit">Unit <span class="req">*</span></label>
+        <input type="text" id="modalItemUnit" list="unitOptions" placeholder="Select or type unit (e.g. Kg)">
         <datalist id="unitOptions">
           <option value="Kg"></option>
           <option value="Pcs"></option>
@@ -629,165 +931,285 @@
           <option value="Ltr"></option>
           <option value="Packet"></option>
           <option value="Box"></option>
+          <option value="Unit"></option>
         </datalist>
       </div>
+      <div class="form-group" id="modalStatusGroup">
+        <label for="modalItemStatus">Status</label>
+        <select id="modalItemStatus">
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="closeAddNewItemModal()">Cancel</button>
-        <button type="button" class="btn btn-primary" id="saveNewItemBtn" onclick="handleSaveNewItem()">Save Item</button>
+        <button type="button" class="btn btn-secondary" onclick="closeItemFormModal()">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveItemModalBtn" onclick="handleSaveItemModal()">Save Item</button>
       </div>
     </div>
   </div>
 
-  <div class="app-container">
-    <!-- Header -->
-    <header class="app-header">
-      <div class="brand">
-        <h1>Deepanshu Restaurant</h1>
-        <p>Daily Item Stock Checklist</p>
-      </div>
-    </header>
-
-    <!-- VIEW 1: ENTRY & CHECKLIST -->
-    <main id="entryView">
-      <!-- User Info Card -->
-      <section class="card">
-        <div class="form-group" style="margin-bottom: 0;">
-          <label for="userName">Staff / User Name <span class="req">*</span></label>
-          <input type="text" id="userName" list="userNameOptions" placeholder="Select Amit / Manohar or type name" autocomplete="off">
-          <datalist id="userNameOptions">
-            <option value="Amit"></option>
-            <option value="Manohar"></option>
-          </datalist>
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="appShell" class="hidden">
+    <div class="app-container">
+      <!-- Header -->
+      <header class="app-header">
+        <div class="brand">
+          <h1 id="headerStoreName">Deepanshu Restaurant</h1>
+          <p>Daily Stock &amp; Purchase Checklist</p>
         </div>
-      </section>
+        <button type="button" class="logout-btn" onclick="handleLogout()">Logout</button>
+      </header>
 
-      <!-- Search & Add Item Card -->
-      <section class="card">
-        <div class="list-header" style="margin-bottom: 12px;">
-          <h2 class="section-title" style="margin: 0;">Add Stock Item</h2>
-          <button type="button" class="btn btn-outline btn-sm" onclick="openAddNewItemModal()">+ New Item</button>
-        </div>
-        <div class="form-group search-wrapper">
-          <label for="itemSearch">Search Item (Name or ID)</label>
-          <div class="input-with-icon">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" id="itemSearch" placeholder="e.g. Paneer or ITM004" autocomplete="off">
-            <button type="button" id="clearSearchBtn" class="clear-btn hidden" title="Clear search">&times;</button>
-          </div>
-          <ul id="searchDropdown" class="dropdown-list hidden"></ul>
-        </div>
-
-        <!-- Selected Item Details -->
-        <div id="selectedItemBox" class="selected-item-box hidden">
-          <div class="item-meta-grid">
-            <div>
-              <span class="meta-label">Item Name</span>
-              <strong id="selItemName">-</strong>
-            </div>
-            <div>
-              <span class="meta-label">Item ID</span>
-              <strong id="selItemId">-</strong>
-            </div>
-            <div>
-              <span class="meta-label">Previous Stock</span>
-              <strong id="selPrevStock">-</strong>
+      <!-- VIEW 1: ENTRY & CHECKLIST -->
+      <main id="entryView">
+        <!-- Quick Last PDF Card -->
+        <div id="lastPdfBanner" class="last-pdf-banner hidden">
+          <div class="last-pdf-info">
+            <div class="pdf-icon-badge">PDF</div>
+            <div class="last-pdf-text">
+              <div class="last-pdf-label">Last Generated PDF</div>
+              <div class="last-pdf-title" id="bannerPdfId">-</div>
+              <div class="last-pdf-meta" id="bannerPdfMeta">-</div>
             </div>
           </div>
-
-          <div class="stock-input-row">
-            <div class="form-group" style="flex: 1; margin-bottom: 0;">
-              <label for="currentStock">Current Stock (<span id="selUnitLabel">Unit</span>) <span class="req">*</span></label>
-              <input type="number" id="currentStock" step="any" min="0" inputmode="decimal" placeholder="Enter quantity (e.g. 10)">
-            </div>
-            <button type="button" id="addItemBtn" class="btn btn-primary add-btn">Add Item</button>
+          <div class="last-pdf-actions">
+            <a id="bannerOpenPdf" href="#" target="_blank" class="btn btn-primary btn-sm">Open</a>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openRecentPdfsTab()">All</button>
           </div>
         </div>
-      </section>
 
-      <!-- Selected Items List Card -->
-      <section class="card">
-        <div class="list-header">
-          <h2 class="section-title" style="margin: 0;">Selected Items</h2>
-          <span class="badge" id="itemCountBadge">0 Items</span>
-        </div>
+        <!-- User Info Card -->
+        <section class="card">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="userName">Staff / User Name <span class="req">*</span></label>
+            <input type="text" id="userName" list="userNameOptions" placeholder="Select Amit / Manohar or type name" autocomplete="off">
+            <datalist id="userNameOptions">
+              <option value="Amit"></option>
+              <option value="Manohar"></option>
+            </datalist>
+          </div>
+        </section>
 
-        <div id="emptyState" class="empty-state">
-          <p>No items added yet. Search and select an item above to start your checklist.</p>
-        </div>
+        <!-- Search & Add Item Card -->
+        <section class="card">
+          <div class="list-header" style="margin-bottom: 12px;">
+            <h2 class="section-title" style="margin: 0;">Add Stock Item</h2>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openAddItemModal(true)">+ New Item</button>
+          </div>
+          <div class="form-group search-wrapper">
+            <label for="itemSearch">Search Item (Name or ID)</label>
+            <div class="input-with-icon">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="itemSearch" placeholder="e.g. Paneer, आटा or ITM004" autocomplete="off">
+              <button type="button" id="clearSearchBtn" class="clear-btn hidden" title="Clear search">&times;</button>
+            </div>
+            <ul id="searchDropdown" class="dropdown-list hidden"></ul>
+          </div>
 
-        <div id="checklistTableWrapper" class="table-responsive hidden">
-          <table class="checklist-table">
-            <thead>
-              <tr>
-                <th>Item Name</th>
-                <th>ID</th>
-                <th>Stock</th>
-                <th style="text-align: right;">Action</th>
-              </tr>
-            </thead>
-            <tbody id="checklistTbody"></tbody>
-          </table>
-        </div>
+          <!-- Selected Item Details -->
+          <div id="selectedItemBox" class="selected-item-box hidden">
+            <div class="item-meta-grid">
+              <div>
+                <span class="meta-label">Item Name</span>
+                <strong id="selItemName">-</strong>
+              </div>
+              <div>
+                <span class="meta-label">Item ID</span>
+                <strong id="selItemId">-</strong>
+              </div>
+              <div>
+                <span class="meta-label">Previous Stock</span>
+                <strong id="selPrevStock">-</strong>
+              </div>
+            </div>
 
-        <button type="button" id="reviewBtn" class="btn btn-primary btn-block mt-16" disabled>
-          Review Final Checklist
+            <div class="stock-inputs-grid">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="currentStock">Current Stock (<span id="selUnitLabel">Unit</span>) <span class="req">*</span></label>
+                <input type="number" id="currentStock" step="any" min="0" inputmode="decimal" placeholder="e.g. 10">
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label for="requirementQty">Requirement <span class="opt">(Optional)</span></label>
+                <input type="number" id="requirementQty" step="any" min="0" inputmode="decimal" placeholder="Leave blank if none">
+              </div>
+            </div>
+
+            <button type="button" id="addItemBtn" class="btn btn-primary btn-block">Add Item to Checklist</button>
+          </div>
+        </section>
+
+        <!-- Selected Items List Card -->
+        <section class="card">
+          <div class="list-header">
+            <h2 class="section-title" style="margin: 0;">Selected Items</h2>
+            <span class="badge" id="itemCountBadge">0 Items</span>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <p style="margin: 0;">No items added yet. Search and select an item above to start your checklist.</p>
+          </div>
+
+          <div id="checklistTableWrapper" class="table-responsive hidden">
+            <table class="checklist-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Stock</th>
+                  <th>Req.</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="checklistTbody"></tbody>
+            </table>
+          </div>
+
+          <button type="button" id="reviewBtn" class="btn btn-primary btn-block mt-16" disabled>
+            Review Final Checklist
+          </button>
+        </section>
+      </main>
+
+      <!-- VIEW 2: FINAL REVIEW -->
+      <main id="reviewView" class="hidden">
+        <section class="card">
+          <h2 class="section-title">Final Checklist Review</h2>
+          <div class="review-meta">
+            <div><span>Checklist ID:</span> <strong id="revChecklistId">Auto-generated on submit</strong></div>
+            <div><span>User Name:</span> <strong id="revUserName">-</strong></div>
+            <div><span>Date &amp; Time:</span> <strong id="revDateTime">-</strong></div>
+            <div><span>Total Items:</span> <strong id="revTotalItems">0</strong></div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="checklist-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th style="text-align: right;">Stock</th>
+                  <th style="text-align: right;">Req.</th>
+                </tr>
+              </thead>
+              <tbody id="reviewTbody"></tbody>
+            </table>
+          </div>
+
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 12px 0 0;">
+            Note: Purchase Qty, Rate &amp; Amount columns will appear blank on the generated PDF for manual entry.
+          </p>
+
+          <div class="review-actions">
+            <button type="button" id="backToEditBtn" class="btn btn-secondary">Back to Edit</button>
+            <button type="button" id="generatePdfBtn" class="btn btn-success">Generate Checklist PDF</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 3: SUCCESS SCREEN -->
+      <main id="successView" class="hidden">
+        <section class="card success-card">
+          <div class="success-icon">✓</div>
+          <h2>Checklist Saved Successfully!</h2>
+          <p class="success-subtitle">Your PDF has been generated and logged in Google Sheets.</p>
+
+          <div class="review-meta" style="text-align: left; margin: 20px 0;">
+            <div><span>Checklist ID:</span> <strong id="sucChecklistId">-</strong></div>
+            <div><span>Status:</span> <strong style="color: #16a34a;">Saved &amp; Archived</strong></div>
+          </div>
+
+          <div class="success-actions">
+            <a id="openPdfLink" href="#" target="_blank" class="btn btn-primary btn-block">Open PDF</a>
+            <a id="downloadPdfLink" href="#" target="_blank" class="btn btn-secondary btn-block">Download PDF</a>
+            <button type="button" id="newChecklistBtn" class="btn btn-outline btn-block">Start New Checklist</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 4: ITEM MANAGER (ADD / UPDATE / DELETE) -->
+      <main id="itemsView" class="hidden">
+        <section class="card">
+          <div class="list-header">
+            <div>
+              <h2 class="section-title" style="margin: 0;">Item Manager</h2>
+              <span style="font-size:0.78rem; color:var(--text-muted);" id="manageItemCountText">0 items in master</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openAddItemModal(false)">+ Add Item</button>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 10px;">
+            <div class="input-with-icon">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="manageItemSearch" placeholder="Search items by Name or ID..." autocomplete="off">
+            </div>
+          </div>
+
+          <div class="filter-pills">
+            <button type="button" class="filter-pill active" id="filterAllBtn" onclick="setItemFilter('all')">All</button>
+            <button type="button" class="filter-pill" id="filterActiveBtn" onclick="setItemFilter('active')">Active</button>
+            <button type="button" class="filter-pill" id="filterInactiveBtn" onclick="setItemFilter('inactive')">Inactive</button>
+          </div>
+
+          <div id="manageItemsEmpty" class="empty-state hidden">
+            <p style="margin: 0;">No items match your search.</p>
+          </div>
+
+          <div id="manageItemsList" class="item-manager-list"></div>
+        </section>
+      </main>
+
+      <!-- VIEW 5: RECENT / LAST PDFs -->
+      <main id="pdfsView" class="hidden">
+        <section class="card">
+          <div class="list-header">
+            <h2 class="section-title" style="margin: 0;">Recent Checklist PDFs</h2>
+            <button type="button" class="btn btn-outline btn-sm" onclick="refreshRecentPdfs()">Refresh</button>
+          </div>
+
+          <div id="pdfsEmptyState" class="empty-state hidden">
+            <p style="margin: 0;">No generated PDFs found yet. Submit a checklist to see it here.</p>
+          </div>
+
+          <div id="pdfHistoryList" class="pdf-history-list"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile App Bottom Navigation Bar (3 Tabs) -->
+    <nav class="bottom-nav" aria-label="App Navigation">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-tab active" id="navChecklistTab" onclick="openChecklistTab()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span>Checklist</span>
         </button>
-      </section>
-    </main>
 
-    <!-- VIEW 2: FINAL REVIEW -->
-    <main id="reviewView" class="hidden">
-      <section class="card">
-        <h2 class="section-title">Final Checklist Review</h2>
-        <div class="review-meta">
-          <div><span>Checklist ID:</span> <strong id="revChecklistId">Auto-generated on submit</strong></div>
-          <div><span>User Name:</span> <strong id="revUserName">-</strong></div>
-          <div><span>Date &amp; Time:</span> <strong id="revDateTime">-</strong></div>
-          <div><span>Total Items:</span> <strong id="revTotalItems">0</strong></div>
-        </div>
+        <button type="button" class="nav-tab" id="navItemsTab" onclick="openItemsTab()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Items</span>
+        </button>
 
-        <div class="table-responsive">
-          <table class="checklist-table">
-            <thead>
-              <tr>
-                <th>Item ID</th>
-                <th>Item Name</th>
-                <th style="text-align: right;">Current Stock</th>
-              </tr>
-            </thead>
-            <tbody id="reviewTbody"></tbody>
-          </table>
-        </div>
-
-        <div class="review-actions">
-          <button type="button" id="backToEditBtn" class="btn btn-secondary">Back to Edit Checklist</button>
-          <button type="button" id="generatePdfBtn" class="btn btn-success">Generate Checklist PDF</button>
-        </div>
-      </section>
-    </main>
-
-    <!-- VIEW 3: SUCCESS SCREEN -->
-    <main id="successView" class="hidden">
-      <section class="card success-card">
-        <div class="success-icon">✓</div>
-        <h2>Checklist Saved Successfully!</h2>
-        <p class="success-subtitle">Your PDF has been generated and logged in Google Sheets.</p>
-        
-        <div class="review-meta" style="text-align: left; margin: 20px 0;">
-          <div><span>Checklist ID:</span> <strong id="sucChecklistId">-</strong></div>
-          <div><span>Status:</span> <strong style="color: #16a34a;">Saved &amp; Archived</strong></div>
-        </div>
-
-        <div class="success-actions">
-          <a id="openPdfLink" href="#" target="_blank" class="btn btn-primary btn-block">Open PDF</a>
-          <a id="downloadPdfLink" href="#" target="_blank" class="btn btn-secondary btn-block">Download PDF</a>
-          <button type="button" id="newChecklistBtn" class="btn btn-outline btn-block">Start New Checklist</button>
-        </div>
-      </section>
-    </main>
+        <button type="button" class="nav-tab" id="navPdfsTab" onclick="openRecentPdfsTab()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Last PDFs</span>
+        </button>
+      </div>
+    </nav>
   </div>
 
   <script>
@@ -797,18 +1219,27 @@
      * ==========================================
      */
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwu_82p4ksUM04-NTAxCdFv8nXOwkCq6lzQWVMdoFolDgX5F6tyhNNYTlym1zCD_ahp/exec';
+    const SESSION_STORAGE_KEY = 'deepanshu_stock_session_v1';
 
     /**
      * Application State
      */
-    let masterItems = [];
+    let authSession = null; // { storeName, syncCode }
+    let masterItems = [];   // Active items only (for Checklist search)
+    let allMasterItems = []; // Active + Inactive (for Item Manager)
+    let recentPdfs = [];
     let selectedItem = null;
     let checklist = [];
     let editingItemId = null;
     let pendingDeleteId = null;
+    let pendingDeleteMasterId = null;
+    let itemManagerFilter = 'all';
+    let autoSelectAfterAdd = false;
     let isSubmitting = false;
 
     // DOM Elements
+    const loginView = document.getElementById('loginView');
+    const appShell = document.getElementById('appShell');
     const loadingLine = document.getElementById('loadingLine');
     const loadingOverlay = document.getElementById('loadingOverlay');
     const loadingText = document.getElementById('loadingText');
@@ -818,44 +1249,487 @@
     const searchDropdown = document.getElementById('searchDropdown');
     const selectedItemBox = document.getElementById('selectedItemBox');
     const currentStockInput = document.getElementById('currentStock');
+    const requirementQtyInput = document.getElementById('requirementQty');
     const addItemBtn = document.getElementById('addItemBtn');
     const checklistTbody = document.getElementById('checklistTbody');
     const checklistTableWrapper = document.getElementById('checklistTableWrapper');
     const emptyState = document.getElementById('emptyState');
     const itemCountBadge = document.getElementById('itemCountBadge');
     const reviewBtn = document.getElementById('reviewBtn');
+    const manageItemSearch = document.getElementById('manageItemSearch');
 
     // Initialization
     document.addEventListener('DOMContentLoaded', () => {
-      loadMasterItems();
       bindEvents();
+      checkSavedSession();
     });
 
-    function loadMasterItems() {
+    /* ================= AUTH / LOGIN LOGIC ================= */
+    function checkSavedSession() {
+      try {
+        const saved = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.storeName && parsed.syncCode) {
+            document.getElementById('loginStoreName').value = parsed.storeName;
+            verifyAndLogin(parsed.storeName, parsed.syncCode, true);
+            return;
+          }
+        }
+      } catch (e) {}
+      showLoginScreen();
+    }
+
+    function showLoginScreen() {
+      authSession = null;
+      appShell.classList.add('hidden');
+      loginView.classList.remove('hidden');
+    }
+
+    function showAppShell(storeName) {
+      document.getElementById('headerStoreName').textContent = storeName;
+      document.title = 'Stock Checklist | ' + storeName;
+      loginView.classList.add('hidden');
+      appShell.classList.remove('hidden');
+    }
+
+    window.toggleSyncCodeVisibility = function() {
+      const input = document.getElementById('loginSyncCode');
+      const btn = document.getElementById('toggleSyncCodeBtn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    };
+
+    window.handleLoginSubmit = function(e) {
+      e.preventDefault();
+      const storeName = document.getElementById('loginStoreName').value.trim();
+      const syncCode = document.getElementById('loginSyncCode').value.trim();
+      if (!storeName || !syncCode) {
+        showToast('Please enter Store Name and Sync Code.', 'error');
+        return;
+      }
+      verifyAndLogin(storeName, syncCode, false);
+    };
+
+    function verifyAndLogin(storeName, syncCode, isAuto) {
       if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_WEB_APP_URL')) {
         showToast('Please set your WEB_APP_URL in Index.html', 'error');
         return;
       }
-      showLoading('Loading active items...');
-      fetch(WEB_APP_URL + '?action=getItems')
+
+      const btn = document.getElementById('loginBtn');
+      if (btn) btn.disabled = true;
+      showLoading(isAuto ? 'Verifying saved session...' : 'Verifying Store & Sync Code...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'login',
+          storeName: storeName,
+          syncCode: syncCode
+        })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+
+          if (data && data.success) {
+            authSession = {
+              storeName: data.storeName || storeName,
+              syncCode: syncCode
+            };
+            try {
+              localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authSession));
+            } catch (e) {}
+
+            allMasterItems = data.allItems || [];
+            syncActiveItemsList();
+            recentPdfs = data.recentPdfs || [];
+
+            showAppShell(authSession.storeName);
+            renderLastPdfBanner();
+            renderRecentPdfsList();
+            renderManageItemsList();
+
+            if (!isAuto) {
+              showToast(data.message || 'Login successful!', 'success');
+            }
+          } else {
+            if (isAuto) {
+              try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+              showLoginScreen();
+            }
+            showToast((data && data.message) || 'Invalid Store Name or Sync Code.', 'error');
+          }
+        })
+        .catch(err => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+          if (isAuto) showLoginScreen();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    }
+
+    window.handleLogout = function() {
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+      authSession = null;
+      checklist = [];
+      masterItems = [];
+      allMasterItems = [];
+      recentPdfs = [];
+      document.getElementById('loginSyncCode').value = '';
+      renderChecklist();
+      showLoginScreen();
+      showToast('Logged out successfully.', 'info');
+    };
+
+    function handleAuthErrorIfAny(res) {
+      if (res && res.authError) {
+        showToast(res.message || 'Session expired. Please login again.', 'error');
+        handleLogout();
+        return true;
+      }
+      return false;
+    }
+
+    function syncActiveItemsList() {
+      masterItems = allMasterItems.filter(i => (i.status || 'Active').toLowerCase() === 'active');
+    }
+
+    /* ================= RECENT PDFs ================= */
+    window.refreshRecentPdfs = function() {
+      if (!authSession) return;
+      showLoading('Refreshing recent PDFs...');
+      const qs = `?action=getRecentPdfs&storeName=${encodeURIComponent(authSession.storeName)}&syncCode=${encodeURIComponent(authSession.syncCode)}`;
+      fetch(WEB_APP_URL + qs)
         .then(res => res.json())
         .then(data => {
           hideLoading();
+          if (handleAuthErrorIfAny(data)) return;
           if (data && data.success) {
-            masterItems = data.items || [];
+            recentPdfs = data.recentPdfs || [];
+            renderLastPdfBanner();
+            renderRecentPdfsList();
+            showToast('PDF list updated.', 'success');
           } else {
-            showToast((data && data.message) || 'Failed to load items.', 'error');
+            showToast((data && data.message) || 'Failed to load PDFs.', 'error');
           }
         })
         .catch(err => {
           hideLoading();
           showToast('Connection error: ' + err.message, 'error');
         });
+    };
+
+    function renderLastPdfBanner() {
+      const banner = document.getElementById('lastPdfBanner');
+      if (!recentPdfs || recentPdfs.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const latest = recentPdfs[0];
+      document.getElementById('bannerPdfId').textContent = latest.checklistId;
+      document.getElementById('bannerPdfMeta').textContent =
+        `${latest.userName} • ${latest.itemCount} item${latest.itemCount === 1 ? '' : 's'} • ${latest.timestamp}`;
+      document.getElementById('bannerOpenPdf').href = latest.pdfUrl;
+      banner.classList.remove('hidden');
     }
 
+    function renderRecentPdfsList() {
+      const listEl = document.getElementById('pdfHistoryList');
+      const emptyEl = document.getElementById('pdfsEmptyState');
+
+      if (!recentPdfs || recentPdfs.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = '';
+
+      recentPdfs.forEach((pdf, idx) => {
+        const isLatest = idx === 0;
+        const card = document.createElement('div');
+        card.className = 'pdf-card' + (isLatest ? ' latest-highlight' : '');
+        card.innerHTML = `
+          <div class="pdf-card-top">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="pdf-icon-badge">PDF</div>
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(pdf.checklistId)}</div>
+                <div class="pdf-card-meta">
+                  <span>👤 ${escapeHtml(pdf.userName || '-')}</span>
+                  <span>•</span>
+                  <span>📦 ${pdf.itemCount} item${pdf.itemCount === 1 ? '' : 's'}</span>
+                </div>
+              </div>
+            </div>
+            ${isLatest ? '<span class="latest-pill">Latest</span>' : ''}
+          </div>
+          <div style="font-size:0.78rem; color:var(--text-muted);">🕒 ${escapeHtml(pdf.timestamp || '-')}</div>
+          <div class="pdf-card-actions">
+            <a href="${escapeHtml(pdf.pdfUrl)}" target="_blank" class="btn btn-primary btn-sm">Open PDF</a>
+            <a href="${escapeHtml(pdf.downloadUrl)}" target="_blank" class="btn btn-secondary btn-sm">Download</a>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    /* ================= ITEM MANAGER (ADD / UPDATE / DELETE) ================= */
+    window.setItemFilter = function(filter) {
+      itemManagerFilter = filter;
+      ['filterAllBtn', 'filterActiveBtn', 'filterInactiveBtn'].forEach(id => {
+        document.getElementById(id).classList.remove('active');
+      });
+      if (filter === 'all') document.getElementById('filterAllBtn').classList.add('active');
+      if (filter === 'active') document.getElementById('filterActiveBtn').classList.add('active');
+      if (filter === 'inactive') document.getElementById('filterInactiveBtn').classList.add('active');
+      renderManageItemsList();
+    };
+
+    function renderManageItemsList() {
+      const listEl = document.getElementById('manageItemsList');
+      const emptyEl = document.getElementById('manageItemsEmpty');
+      const countEl = document.getElementById('manageItemCountText');
+      const query = (manageItemSearch.value || '').trim().toLowerCase();
+
+      const filtered = allMasterItems.filter(item => {
+        const statusLower = (item.status || 'Active').toLowerCase();
+        if (itemManagerFilter === 'active' && statusLower !== 'active') return false;
+        if (itemManagerFilter === 'inactive' && statusLower !== 'inactive') return false;
+        if (!query) return true;
+        return item.itemName.toLowerCase().includes(query) ||
+               item.itemId.toLowerCase().includes(query) ||
+               item.unit.toLowerCase().includes(query);
+      });
+
+      countEl.textContent = `${filtered.length} of ${allMasterItems.length} items`;
+
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = '';
+
+      filtered.forEach(item => {
+        const isActive = (item.status || 'Active').toLowerCase() === 'active';
+        const card = document.createElement('div');
+        card.className = 'manage-item-card';
+        card.innerHTML = `
+          <div class="manage-item-info">
+            <div class="manage-item-title-row">
+              <span class="manage-item-name">${escapeHtml(item.itemName)}</span>
+              <span class="status-pill ${isActive ? 'status-active' : 'status-inactive'}">${escapeHtml(item.status || 'Active')}</span>
+            </div>
+            <div class="manage-item-meta">
+              ${escapeHtml(item.itemId)} &bull; Prev: <strong>${item.previousStock} ${escapeHtml(item.unit)}</strong>
+            </div>
+          </div>
+          <div class="action-btns">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openEditItemModal('${escapeHtml(item.itemId)}')">Edit</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteMasterModal('${escapeHtml(item.itemId)}')">Del</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    window.openAddItemModal = function(autoSelectInChecklist) {
+      autoSelectAfterAdd = !!autoSelectInChecklist;
+      document.getElementById('modalEditItemId').value = '';
+      document.getElementById('itemModalTitle').textContent = 'Add New Item';
+      document.getElementById('itemModalSubtitle').innerHTML = 'This item will be saved to <strong>ITEM_MASTER</strong> with an auto-generated ID.';
+      document.getElementById('modalItemName').value = '';
+      document.getElementById('modalItemPrevStock').value = '0';
+      document.getElementById('modalItemUnit').value = '';
+      document.getElementById('modalItemStatus').value = 'Active';
+      document.getElementById('saveItemModalBtn').textContent = 'Save Item';
+      document.getElementById('itemFormModal').classList.remove('hidden');
+      document.getElementById('modalItemName').focus();
+    };
+
+    window.openEditItemModal = function(itemId) {
+      const item = allMasterItems.find(i => i.itemId === itemId);
+      if (!item) return;
+
+      autoSelectAfterAdd = false;
+      document.getElementById('modalEditItemId').value = item.itemId;
+      document.getElementById('itemModalTitle').textContent = 'Update Item (' + item.itemId + ')';
+      document.getElementById('itemModalSubtitle').innerHTML = 'Changes will update directly in <strong>ITEM_MASTER</strong>.';
+      document.getElementById('modalItemName').value = item.itemName;
+      document.getElementById('modalItemPrevStock').value = item.previousStock;
+      document.getElementById('modalItemUnit').value = item.unit;
+      document.getElementById('modalItemStatus').value = (item.status || 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
+      document.getElementById('saveItemModalBtn').textContent = 'Update Item';
+      document.getElementById('itemFormModal').classList.remove('hidden');
+      document.getElementById('modalItemName').focus();
+    };
+
+    window.closeItemFormModal = function() {
+      document.getElementById('itemFormModal').classList.add('hidden');
+    };
+
+    window.handleSaveItemModal = function() {
+      if (!authSession) return;
+      const editItemId = document.getElementById('modalEditItemId').value.trim();
+      const itemName = document.getElementById('modalItemName').value.trim();
+      const prevStockRaw = document.getElementById('modalItemPrevStock').value.trim();
+      const unit = document.getElementById('modalItemUnit').value.trim();
+      const status = document.getElementById('modalItemStatus').value;
+      const prevStock = Number(prevStockRaw);
+
+      if (!itemName) {
+        showToast('Please enter Item Name.', 'error');
+        document.getElementById('modalItemName').focus();
+        return;
+      }
+      if (prevStockRaw === '' || isNaN(prevStock) || prevStock < 0) {
+        showToast('Please enter a valid stock value (0 or greater).', 'error');
+        document.getElementById('modalItemPrevStock').focus();
+        return;
+      }
+      if (!unit) {
+        showToast('Please enter or select a Unit.', 'error');
+        document.getElementById('modalItemUnit').focus();
+        return;
+      }
+
+      const isEdit = editItemId !== '';
+      const btn = document.getElementById('saveItemModalBtn');
+      btn.disabled = true;
+      showLoading(isEdit ? 'Updating item in Google Sheet...' : 'Saving new item to Google Sheet...');
+
+      const payload = {
+        action: isEdit ? 'updateItem' : 'addItem',
+        storeName: authSession.storeName,
+        syncCode: authSession.syncCode,
+        itemName: itemName,
+        previousStock: prevStock,
+        unit: unit,
+        status: status
+      };
+      if (isEdit) payload.itemId = editItemId;
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          hideLoading();
+          if (handleAuthErrorIfAny(res)) return;
+
+          if (res && res.success && res.item) {
+            if (isEdit) {
+              const idx = allMasterItems.findIndex(i => i.itemId === res.item.itemId);
+              if (idx !== -1) allMasterItems[idx] = res.item;
+              // Also reflect name/unit update if item is currently in draft checklist
+              const chkIdx = checklist.findIndex(i => i.itemId === res.item.itemId);
+              if (chkIdx !== -1) {
+                checklist[chkIdx].itemName = res.item.itemName;
+                checklist[chkIdx].unit = res.item.unit;
+                renderChecklist();
+              }
+            } else {
+              allMasterItems.push(res.item);
+            }
+
+            syncActiveItemsList();
+            renderManageItemsList();
+            closeItemFormModal();
+            showToast(res.message, 'success');
+
+            if (!isEdit && autoSelectAfterAdd && (res.item.status || 'Active').toLowerCase() === 'active') {
+              selectItem(res.item);
+            }
+          } else {
+            showToast((res && res.message) || 'Failed to save item.', 'error');
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          hideLoading();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    };
+
+    window.openDeleteMasterModal = function(itemId) {
+      const item = allMasterItems.find(i => i.itemId === itemId);
+      if (!item) return;
+      pendingDeleteMasterId = itemId;
+      document.getElementById('deleteMasterModalText').textContent =
+        `Delete "${item.itemName} (${item.itemId})" from ITEM_MASTER sheet permanently?`;
+      document.getElementById('deleteMasterModal').classList.remove('hidden');
+    };
+
+    window.closeDeleteMasterModal = function() {
+      pendingDeleteMasterId = null;
+      document.getElementById('deleteMasterModal').classList.add('hidden');
+    };
+
+    window.confirmDeleteMasterItem = function() {
+      if (!pendingDeleteMasterId || !authSession) return;
+      const targetId = pendingDeleteMasterId;
+      const btn = document.getElementById('confirmDeleteMasterBtn');
+      btn.disabled = true;
+      showLoading('Deleting item from Google Sheet...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteItem',
+          storeName: authSession.storeName,
+          syncCode: authSession.syncCode,
+          itemId: targetId
+        })
+      })
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          hideLoading();
+          closeDeleteMasterModal();
+          if (handleAuthErrorIfAny(res)) return;
+
+          if (res && res.success) {
+            allMasterItems = allMasterItems.filter(i => i.itemId !== targetId);
+            syncActiveItemsList();
+            checklist = checklist.filter(i => i.itemId !== targetId);
+            if (selectedItem && selectedItem.itemId === targetId) resetSelectedItem();
+            renderChecklist();
+            renderManageItemsList();
+            showToast(res.message || 'Item deleted.', 'success');
+          } else {
+            showToast((res && res.message) || 'Failed to delete item.', 'error');
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          hideLoading();
+          closeDeleteMasterModal();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    };
+
+    /* ================= CHECKLIST EVENTS & FLOW ================= */
     function bindEvents() {
       itemSearchInput.addEventListener('input', handleSearchInput);
       itemSearchInput.addEventListener('focus', handleSearchInput);
+      manageItemSearch.addEventListener('input', renderManageItemsList);
 
       clearSearchBtn.addEventListener('click', () => {
         itemSearchInput.value = '';
@@ -873,6 +1747,9 @@
 
       addItemBtn.addEventListener('click', handleAddItem);
       currentStockInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') requirementQtyInput.focus();
+      });
+      requirementQtyInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleAddItem();
       });
 
@@ -928,6 +1805,7 @@
       document.getElementById('selUnitLabel').textContent = item.unit;
 
       currentStockInput.value = '';
+      requirementQtyInput.value = '';
       selectedItemBox.classList.remove('hidden');
       currentStockInput.focus();
     }
@@ -936,6 +1814,7 @@
       selectedItem = null;
       selectedItemBox.classList.add('hidden');
       currentStockInput.value = '';
+      requirementQtyInput.value = '';
     }
 
     function handleAddItem() {
@@ -958,15 +1837,29 @@
         return;
       }
 
+      const rawReq = requirementQtyInput.value.trim();
+      let reqVal = '';
+      if (rawReq !== '') {
+        const parsedReq = Number(rawReq);
+        if (isNaN(parsedReq) || parsedReq < 0) {
+          showToast('Requirement must be 0 or greater (or leave blank).', 'error');
+          requirementQtyInput.focus();
+          return;
+        }
+        reqVal = parsedReq;
+      }
+
       checklist.push({
         itemId: selectedItem.itemId,
         itemName: selectedItem.itemName,
         previousStock: selectedItem.previousStock,
         unit: selectedItem.unit,
-        currentStock: stockVal
+        currentStock: stockVal,
+        requirement: reqVal
       });
 
-      showToast(`Added ${selectedItem.itemName} (${stockVal} ${selectedItem.unit})`, 'success');
+      const reqNote = reqVal !== '' ? ` | Req: ${reqVal}` : '';
+      showToast(`Added ${selectedItem.itemName} (${stockVal} ${selectedItem.unit}${reqNote})`, 'success');
       itemSearchInput.value = '';
       clearSearchBtn.classList.add('hidden');
       resetSelectedItem();
@@ -991,34 +1884,43 @@
       checklist.forEach(item => {
         const tr = document.createElement('tr');
         const isEditing = editingItemId === item.itemId;
+        const reqDisplay = (item.requirement !== '' && item.requirement !== null && item.requirement !== undefined)
+          ? `<span class="badge-req">${item.requirement} ${escapeHtml(item.unit)}</span>`
+          : `<span style="color:var(--text-muted);">-</span>`;
 
         if (isEditing) {
           tr.innerHTML = `
-            <td><strong>${escapeHtml(item.itemName)}</strong></td>
-            <td>${escapeHtml(item.itemId)}</td>
             <td>
-              <div style="display:flex; align-items:center; gap:4px;">
-                <input type="number" step="any" min="0" inputmode="decimal" 
-                       class="inline-edit-input" id="editInput-${item.itemId}" value="${item.currentStock}">
-                <span style="font-size:0.8rem;">${escapeHtml(item.unit)}</span>
-              </div>
+              <strong>${escapeHtml(item.itemName)}</strong>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+            </td>
+            <td>
+              <input type="number" step="any" min="0" inputmode="decimal"
+                     class="inline-edit-input" id="editStock-${item.itemId}" value="${item.currentStock}">
+            </td>
+            <td>
+              <input type="number" step="any" min="0" inputmode="decimal" placeholder="Opt"
+                     class="inline-edit-input" id="editReq-${item.itemId}" value="${item.requirement !== '' ? item.requirement : ''}">
             </td>
             <td>
               <div class="action-btns">
                 <button type="button" class="btn btn-success btn-sm" onclick="saveEdit('${item.itemId}')">Save</button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEdit()">Cancel</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cancelEdit()">X</button>
               </div>
             </td>
           `;
         } else {
           tr.innerHTML = `
-            <td><strong>${escapeHtml(item.itemName)}</strong></td>
-            <td>${escapeHtml(item.itemId)}</td>
+            <td>
+              <strong>${escapeHtml(item.itemName)}</strong>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+            </td>
             <td><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
+            <td>${reqDisplay}</td>
             <td>
               <div class="action-btns">
                 <button type="button" class="btn btn-secondary btn-sm" onclick="startEdit('${item.itemId}')">Edit</button>
-                <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteModal('${item.itemId}')">Delete</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="openDeleteModal('${item.itemId}')">Del</button>
               </div>
             </td>
           `;
@@ -1030,7 +1932,7 @@
     window.startEdit = function(itemId) {
       editingItemId = itemId;
       renderChecklist();
-      const input = document.getElementById(`editInput-${itemId}`);
+      const input = document.getElementById(`editStock-${itemId}`);
       if (input) input.focus();
     };
 
@@ -1040,20 +1942,34 @@
     };
 
     window.saveEdit = function(itemId) {
-      const input = document.getElementById(`editInput-${itemId}`);
-      const rawVal = input ? input.value.trim() : '';
-      const newVal = Number(rawVal);
+      const stockInput = document.getElementById(`editStock-${itemId}`);
+      const reqInput = document.getElementById(`editReq-${itemId}`);
+      const rawStock = stockInput ? stockInput.value.trim() : '';
+      const newStock = Number(rawStock);
 
-      if (rawVal === '' || isNaN(newVal) || newVal < 0) {
+      if (rawStock === '' || isNaN(newStock) || newStock < 0) {
         showToast('Please enter a valid non-negative stock quantity.', 'error');
-        if (input) input.focus();
+        if (stockInput) stockInput.focus();
         return;
+      }
+
+      const rawReq = reqInput ? reqInput.value.trim() : '';
+      let newReq = '';
+      if (rawReq !== '') {
+        const parsedReq = Number(rawReq);
+        if (isNaN(parsedReq) || parsedReq < 0) {
+          showToast('Requirement must be 0 or greater (or blank).', 'error');
+          if (reqInput) reqInput.focus();
+          return;
+        }
+        newReq = parsedReq;
       }
 
       const idx = checklist.findIndex(i => i.itemId === itemId);
       if (idx !== -1) {
-        checklist[idx].currentStock = newVal;
-        showToast(`Updated stock for ${checklist[idx].itemName}`, 'success');
+        checklist[idx].currentStock = newStock;
+        checklist[idx].requirement = newReq;
+        showToast(`Updated ${checklist[idx].itemName}`, 'success');
       }
       editingItemId = null;
       renderChecklist();
@@ -1063,7 +1979,7 @@
       const item = checklist.find(i => i.itemId === itemId);
       if (!item) return;
       pendingDeleteId = itemId;
-      document.getElementById('deleteModalText').textContent = 
+      document.getElementById('deleteModalText').textContent =
         `Remove "${item.itemName} (${item.itemId})" from this checklist?`;
       document.getElementById('deleteModal').classList.remove('hidden');
     };
@@ -1071,76 +1987,6 @@
     window.closeDeleteModal = function() {
       pendingDeleteId = null;
       document.getElementById('deleteModal').classList.add('hidden');
-    };
-
-    // Add New Item Modal Functions
-    window.openAddNewItemModal = function() {
-      document.getElementById('newItemName').value = '';
-      document.getElementById('newItemPrevStock').value = '0';
-      document.getElementById('newItemUnit').value = '';
-      document.getElementById('addNewItemModal').classList.remove('hidden');
-      document.getElementById('newItemName').focus();
-    };
-
-    window.closeAddNewItemModal = function() {
-      document.getElementById('addNewItemModal').classList.add('hidden');
-    };
-
-    window.handleSaveNewItem = function() {
-      const itemName = document.getElementById('newItemName').value.trim();
-      const prevStockRaw = document.getElementById('newItemPrevStock').value.trim();
-      const unit = document.getElementById('newItemUnit').value.trim();
-      const prevStock = Number(prevStockRaw);
-
-      if (!itemName) {
-        showToast('Please enter Item Name.', 'error');
-        document.getElementById('newItemName').focus();
-        return;
-      }
-      if (prevStockRaw === '' || isNaN(prevStock) || prevStock < 0) {
-        showToast('Please enter a valid stock value (0 or greater).', 'error');
-        document.getElementById('newItemPrevStock').focus();
-        return;
-      }
-      if (!unit) {
-        showToast('Please enter or select a Unit.', 'error');
-        document.getElementById('newItemUnit').focus();
-        return;
-      }
-
-      const btn = document.getElementById('saveNewItemBtn');
-      btn.disabled = true;
-      showLoading('Saving new item to Google Sheet...');
-
-      fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'addItem',
-          itemName: itemName,
-          previousStock: prevStock,
-          unit: unit
-        })
-      })
-        .then(res => res.json())
-        .then(res => {
-          btn.disabled = false;
-          hideLoading();
-          if (res && res.success && res.item) {
-            masterItems.push(res.item);
-            closeAddNewItemModal();
-            showToast(res.message, 'success');
-            // Auto-select the newly added item so staff can immediately enter current stock
-            selectItem(res.item);
-          } else {
-            showToast((res && res.message) || 'Failed to add item.', 'error');
-          }
-        })
-        .catch(err => {
-          btn.disabled = false;
-          hideLoading();
-          showToast('Connection error: ' + err.message, 'error');
-        });
     };
 
     function confirmDeleteItem() {
@@ -1172,11 +2018,17 @@
       const revTbody = document.getElementById('reviewTbody');
       revTbody.innerHTML = '';
       checklist.forEach(item => {
+        const reqText = (item.requirement !== '' && item.requirement !== null && item.requirement !== undefined)
+          ? `<strong>${item.requirement}</strong> ${escapeHtml(item.unit)}`
+          : '-';
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${escapeHtml(item.itemId)}</td>
-          <td><strong>${escapeHtml(item.itemName)}</strong></td>
+          <td>
+            <strong>${escapeHtml(item.itemName)}</strong>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+          </td>
           <td style="text-align: right;"><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
+          <td style="text-align: right;">${reqText}</td>
         `;
         revTbody.appendChild(tr);
       });
@@ -1186,7 +2038,7 @@
     }
 
     function handleFinalSubmit() {
-      if (isSubmitting) return;
+      if (isSubmitting || !authSession) return;
       const userName = document.getElementById('userName').value.trim();
 
       isSubmitting = true;
@@ -1195,10 +2047,14 @@
       showLoading('Generating A4 PDF & saving to Google Sheets...');
 
       const payload = {
+        action: 'submitChecklist',
+        storeName: authSession.storeName,
+        syncCode: authSession.syncCode,
         userName: userName,
         items: checklist.map(i => ({
           itemId: i.itemId,
-          currentStock: i.currentStock
+          currentStock: i.currentStock,
+          requirement: i.requirement
         }))
       };
 
@@ -1212,8 +2068,20 @@
           isSubmitting = false;
           btn.disabled = false;
           hideLoading();
+          if (handleAuthErrorIfAny(res)) return;
 
           if (res && res.success) {
+            recentPdfs.unshift({
+              checklistId: res.checklistId,
+              timestamp: res.timestamp || new Date().toLocaleString(),
+              userName: res.userName || userName,
+              itemCount: res.itemCount || checklist.length,
+              pdfUrl: res.pdfUrl,
+              downloadUrl: res.downloadUrl
+            });
+            renderLastPdfBanner();
+            renderRecentPdfsList();
+
             document.getElementById('sucChecklistId').textContent = res.checklistId;
             document.getElementById('openPdfLink').href = res.pdfUrl;
             document.getElementById('downloadPdfLink').href = res.downloadUrl;
@@ -1239,12 +2107,38 @@
       itemSearchInput.value = '';
       clearSearchBtn.classList.add('hidden');
       renderChecklist();
+      openChecklistTab();
+    }
+
+    /* ================= NAVIGATION ================= */
+    window.openChecklistTab = function() {
       switchView('entryView');
+      setActiveNav('navChecklistTab');
       window.scrollTo(0, 0);
+    };
+
+    window.openItemsTab = function() {
+      renderManageItemsList();
+      switchView('itemsView');
+      setActiveNav('navItemsTab');
+      window.scrollTo(0, 0);
+    };
+
+    window.openRecentPdfsTab = function() {
+      renderRecentPdfsList();
+      switchView('pdfsView');
+      setActiveNav('navPdfsTab');
+      window.scrollTo(0, 0);
+    };
+
+    function setActiveNav(activeId) {
+      ['navChecklistTab', 'navItemsTab', 'navPdfsTab'].forEach(id => {
+        document.getElementById(id).classList.toggle('active', id === activeId);
+      });
     }
 
     function switchView(viewId) {
-      ['entryView', 'reviewView', 'successView'].forEach(id => {
+      ['entryView', 'reviewView', 'successView', 'itemsView', 'pdfsView'].forEach(id => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
       });
     }
