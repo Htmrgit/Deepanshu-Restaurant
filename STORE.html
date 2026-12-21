@@ -857,14 +857,9 @@
         </svg>
       </div>
       <h1>Store Stock Login</h1>
-      <p class="login-subtitle">Enter your Store Name &amp; Sync Code to continue</p>
+      <p class="login-subtitle">Enter your Sync Code to continue</p>
 
       <form id="loginForm" onsubmit="handleLoginSubmit(event)">
-        <div class="form-group">
-          <label for="loginStoreName">Store Name <span class="req">*</span></label>
-          <input type="text" id="loginStoreName" placeholder="e.g. Deepanshu Restaurant" autocomplete="organization" required>
-        </div>
-
         <div class="form-group">
           <label for="loginSyncCode">Sync Code <span class="req">*</span></label>
           <div class="password-wrap">
@@ -1270,9 +1265,8 @@
         const saved = localStorage.getItem(SESSION_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && parsed.storeName && parsed.syncCode) {
-            document.getElementById('loginStoreName').value = parsed.storeName;
-            verifyAndLogin(parsed.storeName, parsed.syncCode, true);
+          if (parsed && parsed.syncCode) {
+            verifyAndLogin(parsed.syncCode, true);
             return;
           }
         }
@@ -1307,16 +1301,15 @@
 
     window.handleLoginSubmit = function(e) {
       e.preventDefault();
-      const storeName = document.getElementById('loginStoreName').value.trim();
       const syncCode = document.getElementById('loginSyncCode').value.trim();
-      if (!storeName || !syncCode) {
-        showToast('Please enter Store Name and Sync Code.', 'error');
+      if (!syncCode) {
+        showToast('Please enter your Sync Code.', 'error');
         return;
       }
-      verifyAndLogin(storeName, syncCode, false);
+      verifyAndLogin(syncCode, false);
     };
 
-    function verifyAndLogin(storeName, syncCode, isAuto) {
+    function verifyAndLogin(syncCode, isAuto) {
       if (!WEB_APP_URL || WEB_APP_URL.includes('YOUR_WEB_APP_URL')) {
         showToast('Please set your WEB_APP_URL in Index.html', 'error');
         return;
@@ -1324,14 +1317,13 @@
 
       const btn = document.getElementById('loginBtn');
       if (btn) btn.disabled = true;
-      showLoading(isAuto ? 'Verifying saved session...' : 'Verifying Store & Sync Code...');
+      showLoading(isAuto ? 'Verifying saved session...' : 'Verifying Sync Code...');
 
       fetch(WEB_APP_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'login',
-          storeName: storeName,
           syncCode: syncCode
         })
       })
@@ -1342,7 +1334,7 @@
 
           if (data && data.success) {
             authSession = {
-              storeName: data.storeName || storeName,
+              storeName: data.storeName || 'Deepanshu Restaurant',
               syncCode: syncCode
             };
             try {
@@ -1366,7 +1358,7 @@
               try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
               showLoginScreen();
             }
-            showToast((data && data.message) || 'Invalid Store Name or Sync Code.', 'error');
+            showToast((data && data.message) || 'Invalid Sync Code.', 'error');
           }
         })
         .catch(err => {
@@ -1407,7 +1399,7 @@
     window.refreshRecentPdfs = function() {
       if (!authSession) return;
       showLoading('Refreshing recent PDFs...');
-      const qs = `?action=getRecentPdfs&storeName=${encodeURIComponent(authSession.storeName)}&syncCode=${encodeURIComponent(authSession.syncCode)}`;
+      const qs = `?action=getRecentPdfs&syncCode=${encodeURIComponent(authSession.syncCode)}`;
       fetch(WEB_APP_URL + qs)
         .then(res => res.json())
         .then(data => {
