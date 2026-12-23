@@ -541,6 +541,27 @@
       white-space: nowrap;
     }
 
+    .badge-cat {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .review-cat-row td {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      padding: 6px 8px;
+    }
+
     .status-pill {
       font-size: 0.68rem;
       font-weight: 700;
@@ -1116,6 +1137,20 @@
         <input type="text" id="modalItemName" placeholder="e.g. Onion, Paneer or आटा">
       </div>
       <div class="form-group">
+        <label for="modalItemCategory">Category <span class="req">*</span></label>
+        <input type="text" id="modalItemCategory" list="categoryOptions" placeholder="Select or type category (e.g. Grocery, Dairy)">
+        <datalist id="categoryOptions">
+          <option value="Grocery"></option>
+          <option value="Vegetables"></option>
+          <option value="Dairy"></option>
+          <option value="Spices"></option>
+          <option value="Beverages"></option>
+          <option value="Packaging"></option>
+          <option value="Sweets"></option>
+          <option value="General"></option>
+        </datalist>
+      </div>
+      <div class="form-group">
         <label for="modalItemPrevStock">Previous / Opening Stock <span class="req">*</span></label>
         <input type="number" id="modalItemPrevStock" step="any" min="0" inputmode="decimal" value="0">
       </div>
@@ -1222,6 +1257,7 @@
               <div>
                 <span class="meta-label">Item Name</span>
                 <strong id="selItemName">-</strong>
+                <div style="margin-top:2px;"><span id="selItemCategory" class="badge-cat">General</span></div>
               </div>
               <div>
                 <span class="meta-label">Item ID</span>
@@ -1408,7 +1444,7 @@
             </div>
           </div>
 
-          <!-- Staff & Group By -->
+          <!-- Staff & Category Filters -->
           <div class="filter-grid-2">
             <div>
               <label for="logStaffFilter">Filter by Staff</label>
@@ -1417,15 +1453,24 @@
               </select>
             </div>
             <div>
-              <label for="logGroupBy">Group Wise</label>
-              <select id="logGroupBy" onchange="renderChecklistLogs()">
-                <option value="checklistId">By Checklist ID</option>
-                <option value="date">By Date</option>
-                <option value="userName">By Staff / User</option>
-                <option value="itemName">By Item Name</option>
-                <option value="none">No Grouping (Table)</option>
+              <label for="logCategoryFilter">Filter by Category</label>
+              <select id="logCategoryFilter" onchange="renderChecklistLogs()">
+                <option value="all">All Categories</option>
               </select>
             </div>
+          </div>
+
+          <!-- Group Wise -->
+          <div class="form-group" style="margin-bottom: 10px;">
+            <label for="logGroupBy">Group Wise View</label>
+            <select id="logGroupBy" onchange="renderChecklistLogs()">
+              <option value="checklistId">By Checklist ID</option>
+              <option value="category">By Category</option>
+              <option value="date">By Date</option>
+              <option value="userName">By Staff / User</option>
+              <option value="itemName">By Item Name</option>
+              <option value="none">No Grouping (Table)</option>
+            </select>
           </div>
 
           <!-- Date Range -->
@@ -1525,7 +1570,7 @@
      * APNA GOOGLE APPS SCRIPT WEB APP URL YAHAN DALEIN
      * ==========================================
      */
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwuou8MMKAbolNfohnd1hdQQq7F1yEXa-evP86kfcq0shBjHxz2AzeUtEVVRYnLlZc/exec';
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEGZ3Nodff_6DWwPyMbFbTZ8wauPhk4jmxmA1Uwg-Pp_xfECJraIyMG3Hz04sub3s/exec';
     const SESSION_STORAGE_KEY = 'deepanshu_stock_session_v1';
 
     /**
@@ -1663,6 +1708,7 @@
             staffList = Array.isArray(data.staffList) ? data.staffList : [];
             allMasterItems = data.allItems || [];
             syncActiveItemsList();
+            populateCategoryDatalist();
             recentPdfs = data.recentPdfs || [];
             checklistLogs = data.logs || [];
 
@@ -1715,6 +1761,23 @@
         return true;
       }
       return false;
+    }
+
+    function populateCategoryDatalist() {
+      const dl = document.getElementById('categoryOptions');
+      if (!dl) return;
+      const defaults = ['Grocery', 'Vegetables', 'Dairy', 'Spices', 'Beverages', 'Packaging', 'Sweets', 'General'];
+      const seen = {};
+      const list = [];
+      defaults.forEach(c => { seen[c.toLowerCase()] = true; list.push(c); });
+      allMasterItems.forEach(item => {
+        const c = (item.category || '').trim();
+        if (c && !seen[c.toLowerCase()]) {
+          seen[c.toLowerCase()] = true;
+          list.push(c);
+        }
+      });
+      dl.innerHTML = list.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
     }
 
     function syncActiveItemsList() {
@@ -1802,6 +1865,35 @@
       if (Array.from(select.options).some(o => o.value === current)) {
         select.value = current;
       }
+
+      // Also populate Category Filter dropdown
+      const catSelect = document.getElementById('logCategoryFilter');
+      if (catSelect) {
+        const curCat = catSelect.value || 'all';
+        const uniqueCats = {};
+        allMasterItems.forEach(i => {
+          const c = (i.category || 'General').trim();
+          if (c) uniqueCats[c.toLowerCase()] = c;
+        });
+        checklistLogs.forEach(r => {
+          const c = (r.category || 'General').trim();
+          if (c && !uniqueCats[c.toLowerCase()]) uniqueCats[c.toLowerCase()] = c;
+        });
+
+        catSelect.innerHTML = '<option value="all">All Categories</option>';
+        Object.values(uniqueCats)
+          .sort((a, b) => a.localeCompare(b))
+          .forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat;
+            opt.textContent = cat;
+            catSelect.appendChild(opt);
+          });
+
+        if (Array.from(catSelect.options).some(o => o.value === curCat)) {
+          catSelect.value = curCat;
+        }
+      }
     }
 
     window.refreshChecklistLogs = function() {
@@ -1880,6 +1972,7 @@
     window.resetLogFilters = function() {
       logSearchInput.value = '';
       document.getElementById('logStaffFilter').value = 'all';
+      document.getElementById('logCategoryFilter').value = 'all';
       document.getElementById('logGroupBy').value = 'checklistId';
       document.getElementById('logDateFrom').value = '';
       document.getElementById('logDateTo').value = '';
@@ -1893,11 +1986,15 @@
     function getFilteredLogs() {
       const q = (logSearchInput.value || '').trim().toLowerCase();
       const staff = document.getElementById('logStaffFilter').value;
+      const catFilter = document.getElementById('logCategoryFilter').value;
       const dateFrom = document.getElementById('logDateFrom').value;
       const dateTo = document.getElementById('logDateTo').value;
 
       return checklistLogs.filter(row => {
         if (staff !== 'all' && row.userName.toLowerCase() !== staff.toLowerCase()) {
+          return false;
+        }
+        if (catFilter !== 'all' && (row.category || 'General').toLowerCase() !== catFilter.toLowerCase()) {
           return false;
         }
         if (dateFrom && (!row.dateKey || row.dateKey < dateFrom)) {
@@ -1910,7 +2007,7 @@
           return false;
         }
         if (q) {
-          const hay = `${row.checklistId} ${row.userName} ${row.itemId} ${row.itemName} ${row.unit} ${row.timestamp}`.toLowerCase();
+          const hay = `${row.checklistId} ${row.userName} ${row.itemId} ${row.itemName} ${row.category || ''} ${row.unit} ${row.timestamp}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -1989,6 +2086,7 @@
       filtered.forEach(row => {
         let key = '';
         if (groupBy === 'checklistId') key = row.checklistId;
+        else if (groupBy === 'category') key = row.category || 'General';
         else if (groupBy === 'date') key = row.dateKey || 'Unknown Date';
         else if (groupBy === 'userName') key = row.userName || 'Unknown Staff';
         else if (groupBy === 'itemName') key = `${row.itemName} (${row.itemId})`;
@@ -2008,6 +2106,9 @@
         let subtitle = '';
         if (groupBy === 'checklistId') {
           subtitle = `👤 ${escapeHtml(first.userName)} • 🕒 ${escapeHtml(first.timestamp)}`;
+        } else if (groupBy === 'category') {
+          const itemCount = new Set(rows.map(r => r.itemId || r.itemName)).size;
+          subtitle = `${itemCount} unique item${itemCount === 1 ? '' : 's'} • ${rows.length} entries`;
         } else if (groupBy === 'date') {
           const chkCount = new Set(rows.map(r => r.checklistId)).size;
           subtitle = `${chkCount} checklist${chkCount === 1 ? '' : 's'} • ${rows.length} item entries`;
@@ -2194,6 +2295,7 @@
         if (!query) return true;
         return item.itemName.toLowerCase().includes(query) ||
                item.itemId.toLowerCase().includes(query) ||
+               (item.category || '').toLowerCase().includes(query) ||
                item.unit.toLowerCase().includes(query);
       });
 
@@ -2216,6 +2318,7 @@
           <div class="manage-item-info">
             <div class="manage-item-title-row">
               <span class="manage-item-name">${escapeHtml(item.itemName)}</span>
+              <span class="badge-cat">${escapeHtml(item.category || 'General')}</span>
               <span class="status-pill ${isActive ? 'status-active' : 'status-inactive'}">${escapeHtml(item.status || 'Active')}</span>
             </div>
             <div class="manage-item-meta">
@@ -2237,6 +2340,7 @@
       document.getElementById('itemModalTitle').textContent = 'Add New Item';
       document.getElementById('itemModalSubtitle').innerHTML = 'This item will be saved to <strong>ITEM_MASTER</strong> with an auto-generated ID.';
       document.getElementById('modalItemName').value = '';
+      document.getElementById('modalItemCategory').value = '';
       document.getElementById('modalItemPrevStock').value = '0';
       document.getElementById('modalItemUnit').value = '';
       document.getElementById('modalItemStatus').value = 'Active';
@@ -2254,6 +2358,7 @@
       document.getElementById('itemModalTitle').textContent = 'Update Item (' + item.itemId + ')';
       document.getElementById('itemModalSubtitle').innerHTML = 'Changes will update directly in <strong>ITEM_MASTER</strong>.';
       document.getElementById('modalItemName').value = item.itemName;
+      document.getElementById('modalItemCategory').value = item.category || 'General';
       document.getElementById('modalItemPrevStock').value = item.previousStock;
       document.getElementById('modalItemUnit').value = item.unit;
       document.getElementById('modalItemStatus').value = (item.status || 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
@@ -2270,6 +2375,7 @@
       if (!authSession) return;
       const editItemId = document.getElementById('modalEditItemId').value.trim();
       const itemName = document.getElementById('modalItemName').value.trim();
+      const category = document.getElementById('modalItemCategory').value.trim() || 'General';
       const prevStockRaw = document.getElementById('modalItemPrevStock').value.trim();
       const unit = document.getElementById('modalItemUnit').value.trim();
       const status = document.getElementById('modalItemStatus').value;
@@ -2300,6 +2406,7 @@
         action: isEdit ? 'updateItem' : 'addItem',
         syncCode: authSession.syncCode,
         itemName: itemName,
+        category: category,
         previousStock: prevStock,
         unit: unit,
         status: status
@@ -2324,6 +2431,7 @@
               const chkIdx = checklist.findIndex(i => i.itemId === res.item.itemId);
               if (chkIdx !== -1) {
                 checklist[chkIdx].itemName = res.item.itemName;
+                checklist[chkIdx].category = res.item.category || 'General';
                 checklist[chkIdx].unit = res.item.unit;
                 renderChecklist();
               }
@@ -2332,6 +2440,7 @@
             }
 
             syncActiveItemsList();
+            populateCategoryDatalist();
             renderManageItemsList();
             closeItemFormModal();
             showToast(res.message, 'success');
@@ -2390,6 +2499,7 @@
           if (res && res.success) {
             allMasterItems = allMasterItems.filter(i => i.itemId !== targetId);
             syncActiveItemsList();
+            populateCategoryDatalist();
             checklist = checklist.filter(i => i.itemId !== targetId);
             if (selectedItem && selectedItem.itemId === targetId) resetSelectedItem();
             renderChecklist();
@@ -2449,7 +2559,8 @@
 
       const matches = masterItems.filter(item =>
         item.itemName.toLowerCase().includes(query) ||
-        item.itemId.toLowerCase().includes(query)
+        item.itemId.toLowerCase().includes(query) ||
+        (item.category || '').toLowerCase().includes(query)
       );
 
       searchDropdown.innerHTML = '';
@@ -2465,7 +2576,7 @@
           li.innerHTML = `
             <div>
               <div class="dd-name">${escapeHtml(item.itemName)}</div>
-              <div class="dd-meta">${escapeHtml(item.itemId)} &bull; Prev: ${item.previousStock} ${escapeHtml(item.unit)}</div>
+              <div class="dd-meta">${escapeHtml(item.itemId)} &bull; ${escapeHtml(item.category || 'General')} &bull; Prev: ${item.previousStock} ${escapeHtml(item.unit)}</div>
             </div>
             <span class="badge">${escapeHtml(item.unit)}</span>
           `;
@@ -2483,6 +2594,7 @@
       searchDropdown.classList.add('hidden');
 
       document.getElementById('selItemName').textContent = item.itemName;
+      document.getElementById('selItemCategory').textContent = item.category || 'General';
       document.getElementById('selItemId').textContent = item.itemId;
       document.getElementById('selPrevStock').textContent = `${item.previousStock} ${item.unit}`;
       document.getElementById('selUnitLabel').textContent = item.unit;
@@ -2535,6 +2647,7 @@
       checklist.push({
         itemId: selectedItem.itemId,
         itemName: selectedItem.itemName,
+        category: selectedItem.category || 'General',
         previousStock: selectedItem.previousStock,
         unit: selectedItem.unit,
         currentStock: stockVal,
@@ -2575,7 +2688,7 @@
           tr.innerHTML = `
             <td>
               <strong>${escapeHtml(item.itemName)}</strong>
-              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)} &bull; ${escapeHtml(item.category || 'General')}</div>
             </td>
             <td>
               <input type="number" step="any" min="0" inputmode="decimal"
@@ -2596,7 +2709,7 @@
           tr.innerHTML = `
             <td>
               <strong>${escapeHtml(item.itemName)}</strong>
-              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+              <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(item.itemId)} &bull; ${escapeHtml(item.category || 'General')}</div>
             </td>
             <td><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
             <td>${reqDisplay}</td>
@@ -2704,20 +2817,41 @@
 
       const revTbody = document.getElementById('reviewTbody');
       revTbody.innerHTML = '';
+
+      const catGroups = {};
       checklist.forEach(item => {
-        const reqText = (item.requirement !== '' && item.requirement !== null && item.requirement !== undefined)
-          ? `<strong>${item.requirement}</strong> ${escapeHtml(item.unit)}`
-          : '-';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>
-            <strong>${escapeHtml(item.itemName)}</strong>
-            <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
-          </td>
-          <td style="text-align: right;"><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
-          <td style="text-align: right;">${reqText}</td>
-        `;
-        revTbody.appendChild(tr);
+        const cat = (item.category || '').trim() || 'General';
+        if (!catGroups[cat]) catGroups[cat] = [];
+        catGroups[cat].push(item);
+      });
+
+      const sortedCats = Object.keys(catGroups).sort((a, b) => {
+        if (a.toLowerCase() === 'general') return 1;
+        if (b.toLowerCase() === 'general') return -1;
+        return a.localeCompare(b);
+      });
+
+      sortedCats.forEach(catName => {
+        const catTr = document.createElement('tr');
+        catTr.className = 'review-cat-row';
+        catTr.innerHTML = `<td colspan="3">${escapeHtml(catName)} (${catGroups[catName].length})</td>`;
+        revTbody.appendChild(catTr);
+
+        catGroups[catName].forEach(item => {
+          const reqText = (item.requirement !== '' && item.requirement !== null && item.requirement !== undefined)
+            ? `<strong>${item.requirement}</strong> ${escapeHtml(item.unit)}`
+            : '-';
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <strong>${escapeHtml(item.itemName)}</strong>
+              <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.itemId)}</div>
+            </td>
+            <td style="text-align: right;"><strong>${item.currentStock}</strong> ${escapeHtml(item.unit)}</td>
+            <td style="text-align: right;">${reqText}</td>
+          `;
+          revTbody.appendChild(tr);
+        });
       });
 
       switchView('reviewView');
