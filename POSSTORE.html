@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>POS Stock Terminal | Deepanshu Restaurant</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom thin scrollbars for POS panels */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Top loading bar animation */
+    @keyframes posLoadingMove {
+      0% { left: -40%; width: 35%; }
+      50% { width: 55%; }
+      100% { left: 100%; width: 35%; }
+    }
+    .pos-loading-bar::after {
+      content: "";
+      position: absolute;
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #38bdf8, #2563eb);
+      border-radius: 999px;
+      animation: posLoadingMove 1s infinite ease-in-out;
+    }
+
+    /* Hide number input spinners for cleaner POS inputs */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased overflow-x-hidden">
+
+  <!-- Top Indeterminate Loading Line -->
+  <div id="loadingLine" class="pos-loading-bar fixed top-0 left-0 right-0 h-1 z-[1200] overflow-hidden hidden"></div>
+
+  <!-- Fullscreen Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-[1100] hidden">
+    <div class="bg-white rounded-2xl px-8 py-6 shadow-2xl flex flex-col items-center gap-3 max-w-xs w-full mx-4 border border-slate-200">
+      <div class="w-10 h-10 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
+      <p id="loadingText" class="text-sm font-semibold text-slate-700 text-center">Connecting to store...</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[1150] px-5 py-3 rounded-xl text-sm font-semibold text-white shadow-xl transition-all duration-200 hidden max-w-md"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN / POS LOCK SCREEN                                               -->
+  <!-- ===================================================================== -->
+  <div id="loginView" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/20">
+      <div class="bg-gradient-to-r from-blue-700 to-sky-600 px-8 py-7 text-white text-center">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-inner">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight">Store Stock POS Terminal</h1>
+        <p class="text-xs text-blue-100 mt-1">Enter your Sync Code to unlock the desktop terminal</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="p-7 space-y-5">
+        <div>
+          <label for="loginSyncCode" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+            Sync Code <span class="text-red-500">*</span>
+          </label>
+          <div class="relative flex items-center">
+            <input type="password" id="loginSyncCode" required autocomplete="current-password"
+              placeholder="Enter Sync Code"
+              class="w-full px-4 py-3 pr-20 text-base font-medium border-2 border-slate-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15 transition">
+            <button type="button" id="toggleSyncCodeBtn" onclick="toggleSyncCodeVisibility()"
+              class="absolute right-2.5 px-3 py-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg transition">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginBtn"
+          class="w-full py-3.5 px-5 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold rounded-xl shadow-lg shadow-blue-600/25 active:scale-[0.99] transition">
+          Unlock POS Terminal
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400">
+          Synced live with Google Sheets &amp; Drive PDF Archive
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN DESKTOP POS SHELL                                                -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="hidden min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row">
+
+    <!-- LEFT POS SIDEBAR -->
+    <aside class="bg-slate-900 text-slate-300 lg:w-60 w-full flex lg:flex-col justify-between shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800 z-30">
+      <div class="flex lg:flex-col items-center lg:items-stretch w-full">
+        <!-- Store Brand -->
+        <div class="px-4 py-3.5 lg:p-5 flex items-center gap-3 border-r lg:border-r-0 lg:border-b border-slate-800 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-sky-400 text-white flex items-center justify-center font-extrabold shadow-lg shadow-blue-500/25 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path d="M9 11l3 3L22 4"></path>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 hidden sm:block">
+            <div id="sidebarStoreName" class="text-sm font-bold text-white truncate">Deepanshu Restaurant</div>
+            <div class="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> POS Online
+            </div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex lg:flex-col gap-1 p-2 lg:p-3 flex-1 overflow-x-auto" aria-label="POS Navigation">
+          <button type="button" id="navPosBtn" onclick="switchTab('pos')"
+            class="nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition bg-blue-600 text-white shadow-md shadow-blue-600/25">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>POS Checklist</span>
+          </button>
+
+          <button type="button" id="navItemsBtn" onclick="switchTab('items')"
+            class="nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Item Master</span>
+            <span id="sidebarItemCount" class="ml-auto hidden lg:inline-block text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+          </button>
+
+          <button type="button" id="navLogsBtn" onclick="switchTab('logs')"
+            class="nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            <span>Checklist Logs</span>
+          </button>
+
+          <button type="button" id="navPdfsBtn" onclick="switchTab('pdfs')"
+            class="nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>PDF Archive</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Shortcuts & Logout -->
+      <div class="hidden lg:block p-3 border-t border-slate-800 space-y-2">
+        <div class="px-3 py-2 rounded-xl bg-slate-800/70 text-[11px] text-slate-400 space-y-1">
+          <div class="flex justify-between"><span>Quick Search</span><kbd class="px-1.5 py-0.5 bg-slate-700 text-slate-200 rounded">F2</kbd></div>
+          <div class="flex justify-between"><span>Review &amp; PDF</span><kbd class="px-1.5 py-0.5 bg-slate-700 text-slate-200 rounded">Ctrl+↵</kbd></div>
+        </div>
+        <button type="button" onclick="handleLogout()"
+          class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white text-xs font-bold transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          Lock / Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
+
+      <!-- TOP POS HEADER BAR -->
+      <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <h2 id="topViewTitle" class="text-base lg:text-lg font-extrabold text-slate-900 tracking-tight truncate">POS Stock Terminal</h2>
+          <span id="liveClockBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-semibold">
+            --:--
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Last PDF Quick Button -->
+          <a id="topLastPdfBtn" href="#" target="_blank"
+            class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold transition">
+            <span class="px-1.5 py-0.5 rounded bg-red-100 text-red-600 text-[10px] font-extrabold">PDF</span>
+            <span id="topLastPdfLabel" class="max-w-[130px] truncate">Last PDF</span>
+          </a>
+
+          <button type="button" onclick="syncAllData()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+            title="Sync all data from Google Sheets">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Sync</span>
+          </button>
+
+          <button type="button" onclick="handleLogout()"
+            class="lg:hidden inline-flex items-center px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">
+            Logout
+          </button>
+        </div>
+      </header>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: POS CHECKLIST TERMINAL (SPLIT SCREEN)                      -->
+      <!-- ================================================================= -->
+      <section id="tabPos" class="flex-1 flex flex-col lg:flex-row min-h-0 lg:overflow-hidden">
+
+        <!-- LEFT: ITEM CATALOG GRID -->
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 bg-slate-100/80 p-4 lg:p-5 lg:overflow-hidden">
+          <!-- Search + Add Item Bar -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 mb-3.5 shrink-0">
+            <div class="relative flex-1 min-w-[200px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="posSearchInput" autocomplete="off"
+                placeholder="Search item by Name, ID, or Category... (Press F2)"
+                class="w-full pl-10 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium shadow-xs focus:outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-500/15">
+              <button type="button" id="clearPosSearchBtn" onclick="clearPosSearch()"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg leading-none px-1">&times;</button>
+            </div>
+            <button type="button" onclick="openAddItemModal(true)"
+              class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs whitespace-nowrap transition">
+              + New Item
+            </button>
+          </div>
+
+          <!-- Category Filter Chips -->
+          <div id="posCategoryBar" class="flex items-center gap-2 overflow-x-auto pb-2 mb-3 shrink-0">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- POS Item Tile Grid -->
+          <div class="flex-1 lg:overflow-y-auto pr-1">
+            <div id="posCatalogEmpty" class="hidden bg-white border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
+              No active items match your search or selected category.
+            </div>
+            <div id="posCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 pb-4">
+              <!-- Tiles populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: POS CHECKLIST TICKET / CART PANEL -->
+        <aside class="w-full lg:w-[410px] xl:w-[440px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shrink-0 lg:h-full shadow-lg z-10">
+          <!-- Ticket Header & Staff Selector -->
+          <div class="p-4 border-b border-slate-200 bg-slate-50/80 space-y-3 shrink-0">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Checklist Ticket</h3>
+                <span id="cartCountBadge" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-extrabold">0 Items</span>
+              </div>
+              <button type="button" id="clearCartBtn" onclick="openClearCartModal()" disabled
+                class="text-xs font-bold text-red-600 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                Clear All
+              </button>
+            </div>
+
+            <!-- Staff / User Selector (from CONFIG) -->
+            <div>
+              <label for="userNameSelect" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Staff / User Name <span class="text-red-500">*</span>
+              </label>
+              <select id="userNameSelect" onchange="handleStaffSelectChange()"
+                class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:border-blue-600">
+                <option value="">-- Select Staff Name --</option>
+              </select>
+              <input type="text" id="customUserName" autocomplete="off"
+                placeholder="Type custom staff name..."
+                class="hidden mt-2 w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:border-blue-600">
+            </div>
+          </div>
+
+          <!-- Cart Items List -->
+          <div class="flex-1 lg:overflow-y-auto p-3 space-y-2 min-h-[220px]">
+            <div id="cartEmptyState" class="h-full flex flex-col items-center justify-center text-center p-8 text-slate-400">
+              <svg class="w-12 h-12 mb-3 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+              </svg>
+              <p class="text-sm font-semibold text-slate-500">Ticket is empty</p>
+              <p class="text-xs mt-1">Click any item tile on the left to enter current stock &amp; requirement.</p>
+            </div>
+
+            <div id="cartItemsContainer" class="space-y-2 hidden">
+              <!-- Added checklist items rendered here -->
+            </div>
+          </div>
+
+          <!-- Ticket Footer / Checkout Action -->
+          <div class="p-4 border-t border-slate-200 bg-slate-50 shrink-0 space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-600 font-semibold">
+              <span>Total Items: <strong id="cartSummaryItems" class="text-slate-900">0</strong></span>
+              <span>With Requirement: <strong id="cartSummaryReq" class="text-amber-700">0</strong></span>
+            </div>
+
+            <button type="button" id="reviewBtn" onclick="openReviewModal()" disabled
+              class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <path d="M9 15l2 2 4-4"></path>
+              </svg>
+              <span>Review &amp; Generate PDF</span>
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: ITEM MASTER MANAGER (DESKTOP TABLE CRUD)                   -->
+      <!-- ================================================================= -->
+      <section id="tabItems" class="hidden flex-1 lg:overflow-y-auto p-4 lg:p-6">
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-3 flex-1">
+              <div class="relative flex-1 min-w-[220px] max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="manageItemSearch" placeholder="Search Name, ID, Category or Unit..."
+                  class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+              </div>
+
+              <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                <button type="button" id="filterAllBtn" onclick="setItemFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-xs">All</button>
+                <button type="button" id="filterActiveBtn" onclick="setItemFilter('active')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Active</button>
+                <button type="button" id="filterInactiveBtn" onclick="setItemFilter('inactive')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Inactive</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span id="manageItemCountText" class="text-xs font-semibold text-slate-500">0 items</span>
+              <button type="button" onclick="openAddItemModal(false)"
+                class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                + Add New Item
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-4">Item ID</th>
+                    <th class="py-3.5 px-4">Item Name</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4 text-right">Prev. Stock</th>
+                    <th class="py-3.5 px-4 text-center">Unit</th>
+                    <th class="py-3.5 px-4 text-center">Status</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="manageItemsTbody" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+            <div id="manageItemsEmpty" class="hidden p-10 text-center text-slate-500 text-sm">
+              No items found matching your filter.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: CHECKLIST LOGS DASHBOARD (FILTER & GROUP-WISE)             -->
+      <!-- ================================================================= -->
+      <section id="tabLogs" class="hidden flex-1 lg:overflow-y-auto p-4 lg:p-6">
+        <div class="max-w-6xl mx-auto space-y-4">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Filtered Entries</div>
+                <div id="kpiTotalRows" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Checklists</div>
+                <div id="kpiTotalChecklists" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M9 11l3 3L22 4"></path>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Unique Items</div>
+                <div id="kpiUniqueItems" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+              </div>
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Toolbar -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div class="md:col-span-2 relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="logSearchInput" placeholder="Search item, ID, checklist, category or staff..."
+                  class="w-full pl-10 pr-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
+              </div>
+
+              <select id="logStaffFilter" onchange="renderChecklistLogs()"
+                class="px-3 py-2 border border-slate-200 rounded-xl text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
+                <option value="all">All Staff</option>
+              </select>
+
+              <select id="logCategoryFilter" onchange="renderChecklistLogs()"
+                class="px-3 py-2 border border-slate-200 rounded-xl text-sm font-medium bg-white focus:outline-none focus:border-blue-500">
+                <option value="all">All Categories</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="logGroupBy" onchange="renderChecklistLogs()"
+                  class="px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-bold bg-slate-50 text-slate-800 focus:outline-none focus:border-blue-500">
+                  <option value="checklistId">Group: By Checklist ID</option>
+                  <option value="category">Group: By Category</option>
+                  <option value="date">Group: By Date</option>
+                  <option value="userName">Group: By Staff / User</option>
+                  <option value="itemName">Group: By Item Name</option>
+                  <option value="none">Flat Table (No Grouping)</option>
+                </select>
+
+                <input type="date" id="logDateFrom" onchange="onCustomDateFilterChange()" title="From Date"
+                  class="px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-medium">
+                <span class="text-xs text-slate-400">to</span>
+                <input type="date" id="logDateTo" onchange="onCustomDateFilterChange()" title="To Date"
+                  class="px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-medium">
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="quickDateAll" onclick="setQuickDateFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white">All</button>
+                <button type="button" id="quickDateToday" onclick="setQuickDateFilter('today')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Today</button>
+                <button type="button" id="quickDate7d" onclick="setQuickDateFilter('7d')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">7 Days</button>
+                <button type="button" id="reqOnlyPill" onclick="toggleReqOnlyFilter()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600">Req. Only</button>
+                <button type="button" onclick="resetLogFilters()" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50">Reset</button>
+                <button type="button" onclick="refreshChecklistLogs()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">Refresh</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logs Container -->
+          <div id="logsEmptyState" class="hidden bg-white border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
+            No checklist log records match your current filters.
+          </div>
+          <div id="logsOutputContainer" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: PDF ARCHIVE GRID                                           -->
+      <!-- ================================================================= -->
+      <section id="tabPdfs" class="hidden flex-1 lg:overflow-y-auto p-4 lg:p-6">
+        <div class="max-w-6xl mx-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Generated Checklist PDFs</h3>
+              <p class="text-xs text-slate-500">Latest archived A4 checklists stored in Google Drive</p>
+            </div>
+            <button type="button" onclick="refreshRecentPdfs()"
+              class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl shadow-xs transition">
+              Refresh List
+            </button>
+          </div>
+
+          <div id="pdfsEmptyState" class="hidden bg-white border-2 border-dashed border-slate-200 rounded-2xl p-10 text-center text-slate-500 text-sm">
+            No generated PDFs found yet. Submit a checklist to see it here.
+          </div>
+
+          <div id="pdfHistoryGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. POS QUICK STOCK ENTRY MODAL (Clicking an Item Tile) -->
+  <div id="quickEntryModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 z-[900] hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="qeItemId" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-500/25 text-blue-200">ITM000</span>
+            <span id="qeItemCategory" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-200">General</span>
+          </div>
+          <h3 id="qeItemName" class="text-lg font-extrabold mt-1">Item Name</h3>
+        </div>
+        <button type="button" onclick="closeQuickEntryModal()" class="text-slate-400 hover:text-white text-2xl leading-none px-1">&times;</button>
+      </div>
+
+      <form onsubmit="handleQuickEntrySubmit(event)" class="p-5 space-y-4">
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
+          <span>Previous Stock</span>
+          <strong id="qePrevStock" class="text-slate-900 text-sm">0 Kg</strong>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="qeCurrentStock" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Current Stock (<span id="qeUnitLabel">Unit</span>) <span class="text-red-500">*</span>
+            </label>
+            <input type="number" id="qeCurrentStock" step="any" min="0" inputmode="decimal" required
+              placeholder="e.g. 12"
+              class="w-full px-3.5 py-3 text-lg font-bold border-2 border-blue-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15">
+          </div>
+
+          <div>
+            <label for="qeRequirement" class="block text-xs font-bold text-slate-700 mb-1.5">
+              Requirement <span class="text-slate-400 font-normal">(Opt.)</span>
+            </label>
+            <input type="number" id="qeRequirement" step="any" min="0" inputmode="decimal"
+              placeholder="Blank if none"
+              class="w-full px-3.5 py-3 text-lg font-bold border-2 border-slate-200 rounded-xl focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/15">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeQuickEntryModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+            Cancel
+          </button>
+          <button type="submit" id="qeSubmitBtn" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md shadow-blue-600/20 transition">
+            Add to Ticket (↵)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. FINAL REVIEW MODAL (Category-Grouped PDF Preview) -->
+  <div id="reviewModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-[920] hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">Final Checklist Review</h3>
+          <p class="text-xs text-slate-300">Items are grouped by Category exactly as they will print on A4 PDF</p>
+        </div>
+        <button type="button" onclick="closeReviewModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs">
+          <div><span class="text-slate-500 block">Store</span><strong id="revStoreName" class="text-slate-900">-</strong></div>
+          <div><span class="text-slate-500 block">Staff / User</span><strong id="revUserName" class="text-slate-900">-</strong></div>
+          <div><span class="text-slate-500 block">Date &amp; Time</span><strong id="revDateTime" class="text-slate-900">-</strong></div>
+          <div><span class="text-slate-500 block">Total Items</span><strong id="revTotalItems" class="text-blue-700 text-sm">0</strong></div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-[11px] font-bold uppercase text-slate-600 border-b border-slate-200">
+                <th class="py-2.5 px-3">Item</th>
+                <th class="py-2.5 px-3 text-right">Current Stock</th>
+                <th class="py-2.5 px-3 text-right">Requirement</th>
+              </tr>
+            </thead>
+            <tbody id="reviewTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <p class="text-xs text-slate-500">
+          Note: <strong>Purchase Qty</strong>, <strong>Rate</strong> &amp; <strong>Amount</strong> columns will stay blank on the PDF for manual entry. Column M will mark <strong>Complete</strong> on the last row in Google Sheets.
+        </p>
+      </div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3 shrink-0">
+        <button type="button" onclick="closeReviewModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-bold transition">
+          Back to Edit
+        </button>
+        <button type="button" id="generatePdfBtn" onclick="handleFinalSubmit()"
+          class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md shadow-emerald-600/25 transition">
+          Confirm &amp; Generate PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SUCCESS MODAL -->
+  <div id="successModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-[950] hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center border border-slate-200">
+      <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl font-extrabold">✓</div>
+      <h3 class="text-xl font-extrabold text-slate-900">Checklist Saved!</h3>
+      <p class="text-xs text-slate-500 mt-1">PDF generated &amp; archived in Google Drive and CHECKLIST_LOG.</p>
+
+      <div class="my-5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm flex items-center justify-between">
+        <span class="text-slate-500 font-medium">Checklist ID</span>
+        <strong id="sucChecklistId" class="text-slate-900 font-extrabold">-</strong>
+      </div>
+
+      <div class="space-y-2.5">
+        <a id="openPdfLink" href="#" target="_blank" class="block w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+          Open A4 PDF
+        </a>
+        <a id="downloadPdfLink" href="#" target="_blank" class="block w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+          Download PDF
+        </a>
+        <button type="button" onclick="startNewChecklist()" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+          Start New Checklist
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ADD / EDIT ITEM MASTER MODAL -->
+  <div id="itemFormModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 z-[930] hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 border border-slate-200">
+      <h3 id="itemModalTitle" class="text-lg font-extrabold text-slate-900">Add New Item</h3>
+      <p id="itemModalSubtitle" class="text-xs text-slate-500 mt-0.5 mb-4">Saved directly to ITEM_MASTER sheet.</p>
+
+      <input type="hidden" id="modalEditItemId" value="">
+
+      <div class="space-y-3.5">
+        <div>
+          <label for="modalItemName" class="block text-xs font-bold text-slate-700 mb-1">Item Name <span class="text-red-500">*</span></label>
+          <input type="text" id="modalItemName" placeholder="e.g. Paneer, Onion, आटा"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+          <label for="modalItemCategory" class="block text-xs font-bold text-slate-700 mb-1">Category <span class="text-red-500">*</span></label>
+          <input type="text" id="modalItemCategory" list="categoryOptions" placeholder="e.g. Grocery, Dairy, Vegetables"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-600">
+          <datalist id="categoryOptions"></datalist>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modalItemPrevStock" class="block text-xs font-bold text-slate-700 mb-1">Opening Stock <span class="text-red-500">*</span></label>
+            <input type="number" id="modalItemPrevStock" step="any" min="0" value="0"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-600">
+          </div>
+          <div>
+            <label for="modalItemUnit" class="block text-xs font-bold text-slate-700 mb-1">Unit <span class="text-red-500">*</span></label>
+            <input type="text" id="modalItemUnit" list="unitOptions" placeholder="Kg, Pcs, Ltr"
+              class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-600">
+            <datalist id="unitOptions">
+              <option value="Kg"></option>
+              <option value="Pcs"></option>
+              <option value="Bottle"></option>
+              <option value="Ltr"></option>
+              <option value="Packet"></option>
+              <option value="Box"></option>
+              <option value="Unit"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div>
+          <label for="modalItemStatus" class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+          <select id="modalItemStatus" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-blue-600">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2.5 mt-5">
+        <button type="button" onclick="closeItemFormModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="button" id="saveItemModalBtn" onclick="handleSaveItemModal()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">Save Item</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. GENERIC CONFIRMATION MODAL (Clear Cart / Delete Master Item) -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4 z-[940] hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-slate-200">
+      <h3 id="confirmModalTitle" class="text-lg font-extrabold text-slate-900">Confirm Action</h3>
+      <p id="confirmModalText" class="text-sm text-slate-500 mt-1.5 mb-5">Are you sure?</p>
+      <div class="flex justify-end gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Cancel</button>
+        <button type="button" id="confirmModalOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ========================================================================
+     * EXISTING GOOGLE APPS SCRIPT BACKEND URL (NO BACKEND CHANGES NEEDED)
+     * ========================================================================
+     */
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyEGZ3Nodff_6DWwPyMbFbTZ8wauPhk4jmxmA1Uwg-Pp_xfECJraIyMG3Hz04sub3s/exec';
+    const SESSION_STORAGE_KEY = 'deepanshu_stock_session_v1';
+
+    /**
+     * Application State
+     */
+    let authSession = null;       // { storeName, syncCode }
+    let staffList = [];           // From CONFIG sheet
+    let allMasterItems = [];      // Active + Inactive
+    let masterItems = [];         // Active only
+    let recentPdfs = [];
+    let checklistLogs = [];
+    let checklist = [];           // Current POS ticket items
+    let activeTab = 'pos';
+    let posCategoryFilter = 'All';
+    let itemManagerFilter = 'all';
+    let quickDateFilter = 'all';
+    let reqOnlyFilter = false;
+    let quickEntryItem = null;
+    let autoSelectAfterAdd = false;
+    let isSubmitting = false;
+    let confirmCallback = null;
+
+    // Initialization
+    document.addEventListener('DOMContentLoaded', () => {
+      startLiveClock();
+      bindGlobalEvents();
+      checkSavedSession();
+    });
+
+    function startLiveClock() {
+      const el = document.getElementById('liveClockBadge');
+      const tick = () => {
+        const now = new Date();
+        el.textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) + ' • ' +
+          now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      };
+      tick();
+      setInterval(tick, 15000);
+    }
+
+    function bindGlobalEvents() {
+      document.getElementById('posSearchInput').addEventListener('input', () => {
+        const val = document.getElementById('posSearchInput').value;
+        document.getElementById('clearPosSearchBtn').classList.toggle('hidden', val.length === 0);
+        renderPosCatalog();
+      });
+
+      document.getElementById('manageItemSearch').addEventListener('input', renderManageItemsTable);
+      document.getElementById('logSearchInput').addEventListener('input', renderChecklistLogs);
+
+      // Keyboard shortcuts for Desktop POS speed
+      document.addEventListener('keydown', (e) => {
+        if (!authSession) return;
+        if (e.key === 'F2' && activeTab === 'pos') {
+          e.preventDefault();
+          const inp = document.getElementById('posSearchInput');
+          inp.focus();
+          inp.select();
+        }
+        if (e.ctrlKey && e.key === 'Enter' && activeTab === 'pos' && checklist.length > 0) {
+          if (document.getElementById('quickEntryModal').classList.contains('hidden') &&
+              document.getElementById('reviewModal').classList.contains('hidden')) {
+            e.preventDefault();
+            openReviewModal();
+          }
+        }
+        if (e.key === 'Escape') {
+          closeQuickEntryModal();
+          closeReviewModal();
+          closeItemFormModal();
+          closeConfirmModal();
+        }
+      });
+
+      // Move from Current Stock to Requirement on Enter inside Quick Entry Modal if user wants, or submit
+      document.getElementById('qeCurrentStock').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.shiftKey) {
+          e.preventDefault();
+          document.getElementById('qeRequirement').focus();
+        }
+      });
+    }
+
+    /* ================= AUTH / LOGIN ================= */
+    function checkSavedSession() {
+      try {
+        const saved = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.syncCode) {
+            verifyAndLogin(parsed.syncCode, true);
+            return;
+          }
+        }
+      } catch (e) {}
+      showLoginScreen();
+    }
+
+    function showLoginScreen() {
+      authSession = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('loginSyncCode').focus();
+    }
+
+    function showAppShell(storeName) {
+      document.getElementById('sidebarStoreName').textContent = storeName;
+      document.title = 'POS Terminal | ' + storeName;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+    }
+
+    window.toggleSyncCodeVisibility = function() {
+      const inp = document.getElementById('loginSyncCode');
+      const btn = document.getElementById('toggleSyncCodeBtn');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Show';
+      }
+    };
+
+    window.handleLoginSubmit = function(e) {
+      e.preventDefault();
+      const syncCode = document.getElementById('loginSyncCode').value.trim();
+      if (!syncCode) {
+        showToast('Please enter your Sync Code.', 'error');
+        return;
+      }
+      verifyAndLogin(syncCode, false);
+    };
+
+    function verifyAndLogin(syncCode, isAuto) {
+      const btn = document.getElementById('loginBtn');
+      if (btn) btn.disabled = true;
+      showLoading(isAuto ? 'Restoring POS session...' : 'Verifying Sync Code...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'login', syncCode: syncCode })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+
+          if (data && data.success) {
+            authSession = {
+              storeName: data.storeName || 'Deepanshu Restaurant',
+              syncCode: syncCode
+            };
+            try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (e) {}
+
+            staffList = Array.isArray(data.staffList) ? data.staffList : [];
+            allMasterItems = data.allItems || [];
+            recentPdfs = data.recentPdfs || [];
+            checklistLogs = data.logs || [];
+
+            syncActiveItems();
+            showAppShell(authSession.storeName);
+            populateStaffDropdown();
+            populateCategoryDatalist();
+            populateLogFilters();
+            updateTopLastPdfBtn();
+            renderPosCategories();
+            renderPosCatalog();
+            renderCart();
+            renderManageItemsTable();
+            renderChecklistLogs();
+            renderPdfArchive();
+
+            if (!isAuto) showToast(data.message || 'POS Terminal Unlocked!', 'success');
+          } else {
+            if (isAuto) {
+              try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+              showLoginScreen();
+            }
+            showToast((data && data.message) || 'Invalid Sync Code.', 'error');
+          }
+        })
+        .catch(err => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+          if (isAuto) showLoginScreen();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    }
+
+    window.syncAllData = function() {
+      if (!authSession) return;
+      verifyAndLogin(authSession.syncCode, true);
+    };
+
+    window.handleLogout = function() {
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+      authSession = null;
+      checklist = [];
+      allMasterItems = [];
+      masterItems = [];
+      recentPdfs = [];
+      checklistLogs = [];
+      document.getElementById('loginSyncCode').value = '';
+      showLoginScreen();
+      showToast('POS Terminal Locked.', 'info');
+    };
+
+    function handleAuthErrorIfAny(res) {
+      if (res && res.authError) {
+        showToast(res.message || 'Session expired. Please login again.', 'error');
+        handleLogout();
+        return true;
+      }
+      return false;
+    }
+
+    function syncActiveItems() {
+      masterItems = allMasterItems.filter(i => (i.status || 'Active').toLowerCase() === 'active');
+      document.getElementById('sidebarItemCount').textContent = allMasterItems.length;
+    }
+
+    /* ================= NAVIGATION ================= */
+    window.switchTab = function(tab) {
+      activeTab = tab;
+      const map = {
+        pos: { view: 'tabPos', btn: 'navPosBtn', title: 'POS Stock Terminal' },
+        items: { view: 'tabItems', btn: 'navItemsBtn', title: 'Item Master Manager' },
+        logs: { view: 'tabLogs', btn: 'navLogsBtn', title: 'Checklist Logs & Analytics' },
+        pdfs: { view: 'tabPdfs', btn: 'navPdfsBtn', title: 'Generated PDF Archive' }
+      };
+
+      Object.keys(map).forEach(k => {
+        const isCurrent = k === tab;
+        document.getElementById(map[k].view).classList.toggle('hidden', !isCurrent);
+        const btn = document.getElementById(map[k].btn);
+        if (isCurrent) {
+          btn.className = 'nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition bg-blue-600 text-white shadow-md shadow-blue-600/25';
+        } else {
+          btn.className = 'nav-btn flex items-center gap-3 px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold whitespace-nowrap transition text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+
+      document.getElementById('topViewTitle').textContent = map[tab].title;
+      if (tab === 'items') renderManageItemsTable();
+      if (tab === 'logs') renderChecklistLogs();
+      if (tab === 'pdfs') renderPdfArchive();
+    };
+
+    /* ================= STAFF DROPDOWN ================= */
+    function populateStaffDropdown() {
+      const sel = document.getElementById('userNameSelect');
+      const customInp = document.getElementById('customUserName');
+      const prev = sel.value;
+      sel.innerHTML = '';
+
+      if (staffList.length === 0) {
+        sel.classList.add('hidden');
+        customInp.classList.remove('hidden');
+        return;
+      }
+
+      sel.classList.remove('hidden');
+      const ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = '-- Select Staff Name --';
+      sel.appendChild(ph);
+
+      staffList.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+
+      const other = document.createElement('option');
+      other.value = '__OTHER__';
+      other.textContent = '+ Other (Type manually)';
+      sel.appendChild(other);
+
+      if (prev && (staffList.includes(prev) || prev === '__OTHER__')) {
+        sel.value = prev;
+      }
+      handleStaffSelectChange();
+    }
+
+    window.handleStaffSelectChange = function() {
+      const sel = document.getElementById('userNameSelect');
+      const customInp = document.getElementById('customUserName');
+      if (sel.value === '__OTHER__') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+      }
+    };
+
+    function getSelectedUserName() {
+      const sel = document.getElementById('userNameSelect');
+      const customInp = document.getElementById('customUserName');
+      if (staffList.length === 0 || sel.value === '__OTHER__') {
+        return customInp.value.trim();
+      }
+      return sel.value.trim();
+    }
+
+    /* ================= POS CATALOG & QUICK ENTRY ================= */
+    window.clearPosSearch = function() {
+      const inp = document.getElementById('posSearchInput');
+      inp.value = '';
+      document.getElementById('clearPosSearchBtn').classList.add('hidden');
+      renderPosCatalog();
+      inp.focus();
+    };
+
+    function renderPosCategories() {
+      const bar = document.getElementById('posCategoryBar');
+      const counts = {};
+      masterItems.forEach(item => {
+        const cat = (item.category || 'General').trim() || 'General';
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
+
+      const cats = Object.keys(counts).sort((a, b) => {
+        if (a.toLowerCase() === 'general') return 1;
+        if (b.toLowerCase() === 'general') return -1;
+        return a.localeCompare(b);
+      });
+
+      if (posCategoryFilter !== 'All' && !counts[posCategoryFilter]) {
+        posCategoryFilter = 'All';
+      }
+
+      const allChip = `
+        <button type="button" onclick="selectPosCategory('All')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+            posCategoryFilter === 'All'
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+          }">
+          All Items (${masterItems.length})
+        </button>`;
+
+      const catChips = cats.map(c => `
+        <button type="button" onclick="selectPosCategory('${escapeAttr(c)}')"
+          class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+            posCategoryFilter === c
+              ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+          }">
+          ${escapeHtml(c)} (${counts[c]})
+        </button>`).join('');
+
+      bar.innerHTML = allChip + catChips;
+    }
+
+    window.selectPosCategory = function(cat) {
+      posCategoryFilter = cat;
+      renderPosCategories();
+      renderPosCatalog();
+    };
+
+    function renderPosCatalog() {
+      const grid = document.getElementById('posCatalogGrid');
+      const empty = document.getElementById('posCatalogEmpty');
+      const q = (document.getElementById('posSearchInput').value || '').trim().toLowerCase();
+
+      const matches = masterItems.filter(item => {
+        const cat = (item.category || 'General').trim() || 'General';
+        if (posCategoryFilter !== 'All' && cat !== posCategoryFilter) return false;
+        if (!q) return true;
+        return item.itemName.toLowerCase().includes(q) ||
+               item.itemId.toLowerCase().includes(q) ||
+               cat.toLowerCase().includes(q);
+      });
+
+      if (matches.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      const cartMap = {};
+      checklist.forEach(c => { cartMap[c.itemId] = c; });
+
+      grid.innerHTML = matches.map(item => {
+        const inCart = cartMap[item.itemId];
+        const cat = (item.category || 'General').trim() || 'General';
+        return `
+          <button type="button" onclick="openQuickEntryModal('${escapeAttr(item.itemId)}')"
+            class="group text-left bg-white rounded-2xl p-3.5 border-2 transition-all duration-150 shadow-xs hover:shadow-md active:scale-[0.98] flex flex-col justify-between min-h-[118px] ${
+              inCart
+                ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15'
+                : 'border-slate-200/90 hover:border-blue-400'
+            }">
+            <div class="w-full">
+              <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[65%]">${escapeHtml(cat)}</span>
+                ${inCart
+                  ? '<span class="w-5 h-5 rounded-full bg-emerald-500 text-white text-[11px] font-extrabold flex items-center justify-center shrink-0">✓</span>'
+                  : `<span class="text-[10px] font-semibold text-slate-400">${escapeHtml(item.itemId)}</span>`
+                }
+              </div>
+              <div class="font-bold text-sm text-slate-900 group-hover:text-blue-700 leading-snug line-clamp-2">
+                ${escapeHtml(item.itemName)}
+              </div>
+            </div>
+
+            <div class="w-full mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium">Prev: <strong class="text-slate-700">${item.previousStock}</strong> ${escapeHtml(item.unit)}</span>
+              ${inCart
+                ? `<span class="font-extrabold text-emerald-700">${inCart.currentStock} ${escapeHtml(item.unit)}</span>`
+                : `<span class="text-blue-600 font-bold text-[11px] group-hover:translate-x-0.5 transition-transform">+ Add</span>`
+              }
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.openQuickEntryModal = function(itemId) {
+      const item = masterItems.find(i => i.itemId === itemId);
+      if (!item) return;
+      quickEntryItem = item;
+
+      const existing = checklist.find(c => c.itemId === itemId);
+      document.getElementById('qeItemId').textContent = item.itemId;
+      document.getElementById('qeItemCategory').textContent = item.category || 'General';
+      document.getElementById('qeItemName').textContent = item.itemName;
+      document.getElementById('qePrevStock').textContent = `${item.previousStock} ${item.unit}`;
+      document.getElementById('qeUnitLabel').textContent = item.unit;
+
+      const stockInp = document.getElementById('qeCurrentStock');
+      const reqInp = document.getElementById('qeRequirement');
+      stockInp.value = existing ? existing.currentStock : '';
+      reqInp.value = (existing && existing.requirement !== '') ? existing.requirement : '';
+      document.getElementById('qeSubmitBtn').textContent = existing ? 'Update Ticket (↵)' : 'Add to Ticket (↵)';
+
+      document.getElementById('quickEntryModal').classList.remove('hidden');
+      setTimeout(() => { stockInp.focus(); stockInp.select(); }, 30);
+    };
+
+    window.closeQuickEntryModal = function() {
+      quickEntryItem = null;
+      document.getElementById('quickEntryModal').classList.add('hidden');
+    };
+
+    window.handleQuickEntrySubmit = function(e) {
+      e.preventDefault();
+      if (!quickEntryItem) return;
+
+      const rawStock = document.getElementById('qeCurrentStock').value.trim();
+      const stockVal = Number(rawStock);
+      if (rawStock === '' || isNaN(stockVal) || stockVal < 0) {
+        showToast('Enter a valid non-negative stock quantity.', 'error');
+        return;
+      }
+
+      const rawReq = document.getElementById('qeRequirement').value.trim();
+      let reqVal = '';
+      if (rawReq !== '') {
+        const parsedReq = Number(rawReq);
+        if (isNaN(parsedReq) || parsedReq < 0) {
+          showToast('Requirement must be 0 or greater (or blank).', 'error');
+          return;
+        }
+        reqVal = parsedReq;
+      }
+
+      const existingIdx = checklist.findIndex(c => c.itemId === quickEntryItem.itemId);
+      if (existingIdx !== -1) {
+        checklist[existingIdx].currentStock = stockVal;
+        checklist[existingIdx].requirement = reqVal;
+        showToast(`Updated ${quickEntryItem.itemName}`, 'success');
+      } else {
+        checklist.push({
+          itemId: quickEntryItem.itemId,
+          itemName: quickEntryItem.itemName,
+          category: quickEntryItem.category || 'General',
+          previousStock: quickEntryItem.previousStock,
+          unit: quickEntryItem.unit,
+          currentStock: stockVal,
+          requirement: reqVal
+        });
+        showToast(`Added ${quickEntryItem.itemName} (${stockVal} ${quickEntryItem.unit})`, 'success');
+      }
+
+      closeQuickEntryModal();
+      renderCart();
+      renderPosCatalog();
+    };
+
+    /* ================= POS TICKET / CART ================= */
+    function renderCart() {
+      const emptyEl = document.getElementById('cartEmptyState');
+      const listEl = document.getElementById('cartItemsContainer');
+      const countBadge = document.getElementById('cartCountBadge');
+      const clearBtn = document.getElementById('clearCartBtn');
+      const reviewBtn = document.getElementById('reviewBtn');
+
+      const reqCount = checklist.filter(i => i.requirement !== '' && i.requirement !== null).length;
+      countBadge.textContent = `${checklist.length} Item${checklist.length === 1 ? '' : 's'}`;
+      document.getElementById('cartSummaryItems').textContent = checklist.length;
+      document.getElementById('cartSummaryReq').textContent = reqCount;
+
+      clearBtn.disabled = checklist.length === 0;
+      reviewBtn.disabled = checklist.length === 0;
+
+      if (checklist.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      listEl.classList.remove('hidden');
+
+      listEl.innerHTML = checklist.map(item => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/90 hover:border-blue-300 transition">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900 truncate">${escapeHtml(item.itemName)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(item.itemId)} &bull; ${escapeHtml(item.category || 'General')}</div>
+            </div>
+            <button type="button" onclick="removeCartItem('${escapeAttr(item.itemId)}')" title="Remove"
+              class="text-slate-400 hover:text-red-600 p-1 rounded-lg hover:bg-red-50 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Stock (${escapeHtml(item.unit)})</label>
+              <input type="number" step="any" min="0" value="${item.currentStock}"
+                onchange="updateCartField('${escapeAttr(item.itemId)}', 'currentStock', this.value)"
+                class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-slate-900 focus:outline-none focus:border-blue-500">
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-amber-700 mb-0.5">Req. (Optional)</label>
+              <input type="number" step="any" min="0" placeholder="-" value="${item.requirement !== '' ? item.requirement : ''}"
+                onchange="updateCartField('${escapeAttr(item.itemId)}', 'requirement', this.value)"
+                class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-bold text-amber-800 focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.updateCartField = function(itemId, field, rawVal) {
+      const idx = checklist.findIndex(i => i.itemId === itemId);
+      if (idx === -1) return;
+      const trimmed = String(rawVal).trim();
+
+      if (field === 'currentStock') {
+        const num = Number(trimmed);
+        if (trimmed === '' || isNaN(num) || num < 0) {
+          showToast('Stock must be 0 or greater.', 'error');
+          renderCart();
+          return;
+        }
+        checklist[idx].currentStock = num;
+      } else if (field === 'requirement') {
+        if (trimmed === '') {
+          checklist[idx].requirement = '';
+        } else {
+          const num = Number(trimmed);
+          if (isNaN(num) || num < 0) {
+            showToast('Requirement must be 0 or greater.', 'error');
+            renderCart();
+            return;
+          }
+          checklist[idx].requirement = num;
+        }
+      }
+      renderCart();
+      renderPosCatalog();
+    };
+
+    window.removeCartItem = function(itemId) {
+      checklist = checklist.filter(i => i.itemId !== itemId);
+      renderCart();
+      renderPosCatalog();
+    };
+
+    window.openClearCartModal = function() {
+      if (checklist.length === 0) return;
+      openConfirmModal(
+        'Clear Checklist Ticket?',
+        `Remove all ${checklist.length} items from the current checklist ticket?`,
+        'Clear Ticket',
+        () => {
+          checklist = [];
+          renderCart();
+          renderPosCatalog();
+          showToast('Checklist ticket cleared.', 'info');
+        }
+      );
+    };
+
+    /* ================= REVIEW & SUBMIT ================= */
+    window.openReviewModal = function() {
+      const userName = getSelectedUserName();
+      if (!userName) {
+        showToast('Please select or enter Staff / User Name first.', 'error');
+        document.getElementById('userNameSelect').focus();
+        return;
+      }
+      if (checklist.length === 0) {
+        showToast('Add at least one item before reviewing.', 'error');
+        return;
+      }
+
+      document.getElementById('revStoreName').textContent = authSession ? authSession.storeName : '-';
+      document.getElementById('revUserName').textContent = userName;
+      document.getElementById('revDateTime').textContent = new Date().toLocaleString('en-IN');
+      document.getElementById('revTotalItems').textContent = checklist.length;
+
+      const catGroups = {};
+      checklist.forEach(item => {
+        const cat = (item.category || 'General').trim() || 'General';
+        if (!catGroups[cat]) catGroups[cat] = [];
+        catGroups[cat].push(item);
+      });
+
+      const sortedCats = Object.keys(catGroups).sort((a, b) => {
+        if (a.toLowerCase() === 'general') return 1;
+        if (b.toLowerCase() === 'general') return -1;
+        return a.localeCompare(b);
+      });
+
+      let html = '';
+      sortedCats.forEach(cat => {
+        html += `
+          <tr class="bg-slate-200/80">
+            <td colspan="3" class="py-1.5 px-3 text-xs font-extrabold uppercase tracking-wider text-slate-800">
+              ${escapeHtml(cat)} (${catGroups[cat].length})
+            </td>
+          </tr>
+        `;
+        catGroups[cat].forEach(item => {
+          const reqStr = (item.requirement !== '' && item.requirement !== null)
+            ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">${item.requirement} ${escapeHtml(item.unit)}</span>`
+            : '<span class="text-slate-400">-</span>';
+          html += `
+            <tr>
+              <td class="py-2.5 px-3">
+                <div class="font-bold text-slate-900">${escapeHtml(item.itemName)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(item.itemId)}</div>
+              </td>
+              <td class="py-2.5 px-3 text-right font-bold text-slate-900">${item.currentStock} <span class="text-slate-500 font-medium">${escapeHtml(item.unit)}</span></td>
+              <td class="py-2.5 px-3 text-right">${reqStr}</td>
+            </tr>
+          `;
+        });
+      });
+
+      document.getElementById('reviewTbody').innerHTML = html;
+      document.getElementById('reviewModal').classList.remove('hidden');
+    };
+
+    window.closeReviewModal = function() {
+      document.getElementById('reviewModal').classList.add('hidden');
+    };
+
+    window.handleFinalSubmit = function() {
+      if (isSubmitting || !authSession) return;
+      const userName = getSelectedUserName();
+      if (!userName) {
+        showToast('Staff / User Name is required.', 'error');
+        return;
+      }
+
+      isSubmitting = true;
+      const btn = document.getElementById('generatePdfBtn');
+      btn.disabled = true;
+      showLoading('Generating A4 Category PDF & logging to Google Sheets...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'submitChecklist',
+          syncCode: authSession.syncCode,
+          userName: userName,
+          items: checklist.map(i => ({
+            itemId: i.itemId,
+            currentStock: i.currentStock,
+            requirement: i.requirement
+          }))
+        })
+      })
+        .then(res => res.json())
+        .then(res => {
+          isSubmitting = false;
+          btn.disabled = false;
+          hideLoading();
+          if (handleAuthErrorIfAny(res)) return;
+
+          if (res && res.success) {
+            recentPdfs.unshift({
+              checklistId: res.checklistId,
+              timestamp: res.timestamp || new Date().toLocaleString(),
+              userName: res.userName || userName,
+              itemCount: res.itemCount || checklist.length,
+              pdfUrl: res.pdfUrl,
+              downloadUrl: res.downloadUrl
+            });
+
+            if (Array.isArray(res.newLogs) && res.newLogs.length > 0) {
+              checklistLogs = res.newLogs.concat(checklistLogs);
+              populateLogFilters();
+              renderChecklistLogs();
+            }
+
+            updateTopLastPdfBtn();
+            renderPdfArchive();
+            closeReviewModal();
+
+            document.getElementById('sucChecklistId').textContent = res.checklistId;
+            document.getElementById('openPdfLink').href = res.pdfUrl;
+            document.getElementById('downloadPdfLink').href = res.downloadUrl;
+            document.getElementById('successModal').classList.remove('hidden');
+            showToast(res.message, 'success');
+          } else {
+            showToast((res && res.message) || 'Failed to submit checklist.', 'error');
+          }
+        })
+        .catch(err => {
+          isSubmitting = false;
+          btn.disabled = false;
+          hideLoading();
+          showToast('Server error: ' + err.message, 'error');
+        });
+    };
+
+    window.startNewChecklist = function() {
+      document.getElementById('successModal').classList.add('hidden');
+      checklist = [];
+      renderCart();
+      renderPosCatalog();
+    };
+
+    /* ================= ITEM MASTER TABLE (CRUD) ================= */
+    function populateCategoryDatalist() {
+      const dl = document.getElementById('categoryOptions');
+      const defaults = ['Grocery', 'Vegetables', 'Dairy', 'Spices', 'Beverages', 'Packaging', 'Sweets', 'General'];
+      const seen = {};
+      const list = [];
+      defaults.forEach(c => { seen[c.toLowerCase()] = true; list.push(c); });
+      allMasterItems.forEach(i => {
+        const c = (i.category || '').trim();
+        if (c && !seen[c.toLowerCase()]) { seen[c.toLowerCase()] = true; list.push(c); }
+      });
+      dl.innerHTML = list.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+    }
+
+    window.setItemFilter = function(filter) {
+      itemManagerFilter = filter;
+      const map = { all: 'filterAllBtn', active: 'filterActiveBtn', inactive: 'filterInactiveBtn' };
+      Object.keys(map).forEach(k => {
+        const el = document.getElementById(map[k]);
+        el.className = k === filter
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-xs'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+      });
+      renderManageItemsTable();
+    };
+
+    function renderManageItemsTable() {
+      const tbody = document.getElementById('manageItemsTbody');
+      const empty = document.getElementById('manageItemsEmpty');
+      const countEl = document.getElementById('manageItemCountText');
+      const q = (document.getElementById('manageItemSearch').value || '').trim().toLowerCase();
+
+      const filtered = allMasterItems.filter(item => {
+        const st = (item.status || 'Active').toLowerCase();
+        if (itemManagerFilter === 'active' && st !== 'active') return false;
+        if (itemManagerFilter === 'inactive' && st !== 'inactive') return false;
+        if (!q) return true;
+        return item.itemName.toLowerCase().includes(q) ||
+               item.itemId.toLowerCase().includes(q) ||
+               (item.category || '').toLowerCase().includes(q) ||
+               item.unit.toLowerCase().includes(q);
+      });
+
+      countEl.textContent = `${filtered.length} of ${allMasterItems.length} items`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(item => {
+        const isActive = (item.status || 'Active').toLowerCase() === 'active';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 font-mono text-xs font-bold text-slate-500">${escapeHtml(item.itemId)}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(item.itemName)}</td>
+            <td class="py-3 px-4"><span class="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold">${escapeHtml(item.category || 'General')}</span></td>
+            <td class="py-3 px-4 text-right font-bold text-slate-800">${item.previousStock}</td>
+            <td class="py-3 px-4 text-center text-slate-600 font-medium">${escapeHtml(item.unit)}</td>
+            <td class="py-3 px-4 text-center">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${escapeHtml(item.status || 'Active')}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" onclick="openEditItemModal('${escapeAttr(item.itemId)}')"
+                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-xs font-bold transition">Edit</button>
+              <button type="button" onclick="confirmDeleteMasterItemPrompt('${escapeAttr(item.itemId)}')"
+                class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-xs font-bold transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.openAddItemModal = function(fromPos) {
+      autoSelectAfterAdd = !!fromPos;
+      document.getElementById('modalEditItemId').value = '';
+      document.getElementById('itemModalTitle').textContent = 'Add New Item';
+      document.getElementById('itemModalSubtitle').textContent = 'Auto-generates Item ID and saves to ITEM_MASTER.';
+      document.getElementById('modalItemName').value = '';
+      document.getElementById('modalItemCategory').value = posCategoryFilter !== 'All' && fromPos ? posCategoryFilter : '';
+      document.getElementById('modalItemPrevStock').value = '0';
+      document.getElementById('modalItemUnit').value = '';
+      document.getElementById('modalItemStatus').value = 'Active';
+      document.getElementById('saveItemModalBtn').textContent = 'Save Item';
+      document.getElementById('itemFormModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalItemName').focus(), 30);
+    };
+
+    window.openEditItemModal = function(itemId) {
+      const item = allMasterItems.find(i => i.itemId === itemId);
+      if (!item) return;
+      autoSelectAfterAdd = false;
+      document.getElementById('modalEditItemId').value = item.itemId;
+      document.getElementById('itemModalTitle').textContent = `Edit Item (${item.itemId})`;
+      document.getElementById('itemModalSubtitle').textContent = 'Updates directly in ITEM_MASTER Google Sheet.';
+      document.getElementById('modalItemName').value = item.itemName;
+      document.getElementById('modalItemCategory').value = item.category || 'General';
+      document.getElementById('modalItemPrevStock').value = item.previousStock;
+      document.getElementById('modalItemUnit').value = item.unit;
+      document.getElementById('modalItemStatus').value = (item.status || 'Active').toLowerCase() === 'inactive' ? 'Inactive' : 'Active';
+      document.getElementById('saveItemModalBtn').textContent = 'Update Item';
+      document.getElementById('itemFormModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modalItemName').focus(), 30);
+    };
+
+    window.closeItemFormModal = function() {
+      document.getElementById('itemFormModal').classList.add('hidden');
+    };
+
+    window.handleSaveItemModal = function() {
+      if (!authSession) return;
+      const editId = document.getElementById('modalEditItemId').value.trim();
+      const itemName = document.getElementById('modalItemName').value.trim();
+      const category = document.getElementById('modalItemCategory').value.trim() || 'General';
+      const prevStockRaw = document.getElementById('modalItemPrevStock').value.trim();
+      const unit = document.getElementById('modalItemUnit').value.trim();
+      const status = document.getElementById('modalItemStatus').value;
+      const prevStock = Number(prevStockRaw);
+
+      if (!itemName) return showToast('Item Name is required.', 'error');
+      if (prevStockRaw === '' || isNaN(prevStock) || prevStock < 0) return showToast('Enter valid opening stock.', 'error');
+      if (!unit) return showToast('Unit is required.', 'error');
+
+      const isEdit = editId !== '';
+      const btn = document.getElementById('saveItemModalBtn');
+      btn.disabled = true;
+      showLoading(isEdit ? 'Updating item...' : 'Adding new item...');
+
+      const payload = {
+        action: isEdit ? 'updateItem' : 'addItem',
+        syncCode: authSession.syncCode,
+        itemName, category, previousStock: prevStock, unit, status
+      };
+      if (isEdit) payload.itemId = editId;
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      })
+        .then(res => res.json())
+        .then(res => {
+          btn.disabled = false;
+          hideLoading();
+          if (handleAuthErrorIfAny(res)) return;
+
+          if (res && res.success && res.item) {
+            if (isEdit) {
+              const idx = allMasterItems.findIndex(i => i.itemId === res.item.itemId);
+              if (idx !== -1) allMasterItems[idx] = res.item;
+              const cIdx = checklist.findIndex(i => i.itemId === res.item.itemId);
+              if (cIdx !== -1) {
+                checklist[cIdx].itemName = res.item.itemName;
+                checklist[cIdx].category = res.item.category || 'General';
+                checklist[cIdx].unit = res.item.unit;
+              }
+            } else {
+              allMasterItems.push(res.item);
+            }
+
+            syncActiveItems();
+            populateCategoryDatalist();
+            populateLogFilters();
+            renderPosCategories();
+            renderPosCatalog();
+            renderCart();
+            renderManageItemsTable();
+            closeItemFormModal();
+            showToast(res.message, 'success');
+
+            if (!isEdit && autoSelectAfterAdd && (res.item.status || 'Active').toLowerCase() === 'active') {
+              openQuickEntryModal(res.item.itemId);
+            }
+          } else {
+            showToast((res && res.message) || 'Failed to save item.', 'error');
+          }
+        })
+        .catch(err => {
+          btn.disabled = false;
+          hideLoading();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    };
+
+    window.confirmDeleteMasterItemPrompt = function(itemId) {
+      const item = allMasterItems.find(i => i.itemId === itemId);
+      if (!item) return;
+      openConfirmModal(
+        'Delete Item Permanently?',
+        `Delete "${item.itemName} (${item.itemId})" from ITEM_MASTER? Old logs and PDFs stay safe.`,
+        'Delete Item',
+        () => executeDeleteMasterItem(itemId)
+      );
+    };
+
+    function executeDeleteMasterItem(itemId) {
+      if (!authSession) return;
+      showLoading('Deleting item from Google Sheet...');
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'deleteItem',
+          syncCode: authSession.syncCode,
+          itemId: itemId
+        })
+      })
+        .then(res => res.json())
+        .then(res => {
+          hideLoading();
+          if (handleAuthErrorIfAny(res)) return;
+          if (res && res.success) {
+            allMasterItems = allMasterItems.filter(i => i.itemId !== itemId);
+            checklist = checklist.filter(i => i.itemId !== itemId);
+            syncActiveItems();
+            populateCategoryDatalist();
+            renderPosCategories();
+            renderPosCatalog();
+            renderCart();
+            renderManageItemsTable();
+            showToast(res.message || 'Item deleted.', 'success');
+          } else {
+            showToast((res && res.message) || 'Delete failed.', 'error');
+          }
+        })
+        .catch(err => {
+          hideLoading();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    }
+
+    /* ================= LOGS DASHBOARD ================= */
+    function populateLogFilters() {
+      const staffSel = document.getElementById('logStaffFilter');
+      const curStaff = staffSel.value || 'all';
+      const uStaff = {};
+      staffList.forEach(s => { if (s) uStaff[s.toLowerCase()] = s; });
+      checklistLogs.forEach(r => { if (r.userName && !uStaff[r.userName.toLowerCase()]) uStaff[r.userName.toLowerCase()] = r.userName; });
+      staffSel.innerHTML = '<option value="all">All Staff</option>' +
+        Object.values(uStaff).sort((a, b) => a.localeCompare(b))
+          .map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (Array.from(staffSel.options).some(o => o.value === curStaff)) staffSel.value = curStaff;
+
+      const catSel = document.getElementById('logCategoryFilter');
+      const curCat = catSel.value || 'all';
+      const uCats = {};
+      allMasterItems.forEach(i => { const c = (i.category || 'General').trim(); if (c) uCats[c.toLowerCase()] = c; });
+      checklistLogs.forEach(r => { const c = (r.category || 'General').trim(); if (c && !uCats[c.toLowerCase()]) uCats[c.toLowerCase()] = c; });
+      catSel.innerHTML = '<option value="all">All Categories</option>' +
+        Object.values(uCats).sort((a, b) => a.localeCompare(b))
+          .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (Array.from(catSel.options).some(o => o.value === curCat)) catSel.value = curCat;
+    }
+
+    window.refreshChecklistLogs = function() {
+      if (!authSession) return;
+      showLoading('Syncing CHECKLIST_LOG...');
+      fetch(`${WEB_APP_URL}?action=getChecklistLogs&limit=500&syncCode=${encodeURIComponent(authSession.syncCode)}`)
+        .then(res => res.json())
+        .then(data => {
+          hideLoading();
+          if (handleAuthErrorIfAny(data)) return;
+          if (data && data.success) {
+            checklistLogs = data.logs || [];
+            populateLogFilters();
+            renderChecklistLogs();
+            showToast('Logs refreshed.', 'success');
+          } else {
+            showToast((data && data.message) || 'Failed to load logs.', 'error');
+          }
+        })
+        .catch(err => { hideLoading(); showToast('Connection error: ' + err.message, 'error'); });
+    };
+
+    function getLocalDateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    window.setQuickDateFilter = function(mode) {
+      quickDateFilter = mode;
+      const fromEl = document.getElementById('logDateFrom');
+      const toEl = document.getElementById('logDateTo');
+      const today = new Date();
+      if (mode === 'all') { fromEl.value = ''; toEl.value = ''; }
+      else if (mode === 'today') { const k = getLocalDateKey(today); fromEl.value = k; toEl.value = k; }
+      else if (mode === '7d') {
+        const past = new Date(); past.setDate(today.getDate() - 6);
+        fromEl.value = getLocalDateKey(past); toEl.value = getLocalDateKey(today);
+      }
+      updateQuickDatePills();
+      renderChecklistLogs();
+    };
+
+    window.onCustomDateFilterChange = function() {
+      quickDateFilter = 'custom';
+      updateQuickDatePills();
+      renderChecklistLogs();
+    };
+
+    function updateQuickDatePills() {
+      const setPill = (id, active) => {
+        document.getElementById(id).className = active
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+      };
+      setPill('quickDateAll', quickDateFilter === 'all');
+      setPill('quickDateToday', quickDateFilter === 'today');
+      setPill('quickDate7d', quickDateFilter === '7d');
+    }
+
+    window.toggleReqOnlyFilter = function() {
+      reqOnlyFilter = !reqOnlyFilter;
+      document.getElementById('reqOnlyPill').className = reqOnlyFilter
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+      renderChecklistLogs();
+    };
+
+    window.resetLogFilters = function() {
+      document.getElementById('logSearchInput').value = '';
+      document.getElementById('logStaffFilter').value = 'all';
+      document.getElementById('logCategoryFilter').value = 'all';
+      document.getElementById('logGroupBy').value = 'checklistId';
+      document.getElementById('logDateFrom').value = '';
+      document.getElementById('logDateTo').value = '';
+      quickDateFilter = 'all';
+      reqOnlyFilter = false;
+      updateQuickDatePills();
+      document.getElementById('reqOnlyPill').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+      renderChecklistLogs();
+    };
+
+    window.renderChecklistLogs = function() {
+      const q = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
+      const staff = document.getElementById('logStaffFilter').value;
+      const cat = document.getElementById('logCategoryFilter').value;
+      const dateFrom = document.getElementById('logDateFrom').value;
+      const dateTo = document.getElementById('logDateTo').value;
+      const groupBy = document.getElementById('logGroupBy').value;
+
+      const filtered = checklistLogs.filter(r => {
+        if (staff !== 'all' && r.userName.toLowerCase() !== staff.toLowerCase()) return false;
+        if (cat !== 'all' && (r.category || 'General').toLowerCase() !== cat.toLowerCase()) return false;
+        if (dateFrom && (!r.dateKey || r.dateKey < dateFrom)) return false;
+        if (dateTo && (!r.dateKey || r.dateKey > dateTo)) return false;
+        if (reqOnlyFilter && (r.requirement === '' || r.requirement === null || r.requirement === undefined)) return false;
+        if (q) {
+          const hay = `${r.checklistId} ${r.userName} ${r.itemId} ${r.itemName} ${r.category || ''} ${r.unit} ${r.timestamp}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('kpiTotalRows').textContent = filtered.length;
+      document.getElementById('kpiTotalChecklists').textContent = new Set(filtered.map(r => r.checklistId)).size;
+      document.getElementById('kpiUniqueItems').textContent = new Set(filtered.map(r => r.itemId || r.itemName)).size;
+
+      const container = document.getElementById('logsOutputContainer');
+      const emptyEl = document.getElementById('logsEmptyState');
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      if (groupBy === 'none') {
+        const rowsHtml = filtered.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${escapeHtml(r.checklistId)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-500">${escapeHtml(r.timestamp)}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700">${escapeHtml(r.userName)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(r.itemName)} <span class="text-[11px] font-normal text-slate-400">(${escapeHtml(r.itemId)})</span></td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-semibold">${escapeHtml(r.category || 'General')}</span></td>
+            <td class="py-2.5 px-3 text-right font-bold">${escapeHtml(r.currentStock)} ${escapeHtml(r.unit)}</td>
+            <td class="py-2.5 px-3 text-right">${r.requirement !== '' && r.requirement !== null ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">${escapeHtml(r.requirement)}</span>` : '-'}</td>
+            <td class="py-2.5 px-3 text-right text-xs text-emerald-700 font-semibold">${r.amount !== '' ? '₹' + escapeHtml(r.amount) : '-'}</td>
+          </tr>
+        `).join('');
+
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-3">Checklist ID</th>
+                    <th class="py-3 px-3">Date &amp; Time</th>
+                    <th class="py-3 px-3">Staff</th>
+                    <th class="py-3 px-3">Item</th>
+                    <th class="py-3 px-3">Category</th>
+                    <th class="py-3 px-3 text-right">Stock</th>
+                    <th class="py-3 px-3 text-right">Req.</th>
+                    <th class="py-3 px-3 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const groupsMap = new Map();
+      filtered.forEach(r => {
+        let key = r.checklistId;
+        if (groupBy === 'category') key = r.category || 'General';
+        else if (groupBy === 'date') key = r.dateKey || 'Unknown Date';
+        else if (groupBy === 'userName') key = r.userName || 'Unknown Staff';
+        else if (groupBy === 'itemName') key = `${r.itemName} (${r.itemId})`;
+        if (!groupsMap.has(key)) groupsMap.set(key, []);
+        groupsMap.get(key).push(r);
+      });
+
+      let gIdx = 0;
+      groupsMap.forEach((rows, key) => {
+        const first = rows[0];
+        let sub = '';
+        if (groupBy === 'checklistId') sub = `Staff: ${first.userName} • ${first.timestamp}`;
+        else if (groupBy === 'category') sub = `${new Set(rows.map(r => r.itemId)).size} unique items`;
+        else if (groupBy === 'date') sub = `${new Set(rows.map(r => r.checklistId)).size} checklists submitted`;
+        else if (groupBy === 'userName') sub = `${new Set(rows.map(r => r.checklistId)).size} checklists submitted`;
+        else if (groupBy === 'itemName') sub = `Latest Stock: ${first.currentStock} ${first.unit} (${first.timestamp})`;
+
+        const bodyRows = rows.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3">
+              <div class="font-bold text-slate-900">${escapeHtml(groupBy === 'itemName' ? r.timestamp : r.itemName)}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(groupBy === 'checklistId' ? `${r.itemId} • ${r.category || 'General'}` : `${r.userName} • ${r.checklistId}`)}</div>
+            </td>
+            <td class="py-2 px-3 text-right font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.currentStock)} ${escapeHtml(r.unit)}</td>
+            <td class="py-2 px-3 text-right">${r.requirement !== '' && r.requirement !== null ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold">${escapeHtml(r.requirement)}</span>` : '-'}</td>
+            <td class="py-2 px-3 text-right text-xs text-emerald-700 font-semibold">${r.purchaseQty !== '' || r.amount !== '' ? `Pur: ${escapeHtml(r.purchaseQty || '-')} | ₹${escapeHtml(r.amount || '-')}` : '-'}</td>
+          </tr>
+        `).join('');
+
+        const pdfBtns = (groupBy === 'checklistId' && first.pdfUrl) ? `
+          <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <a href="${escapeHtml(first.pdfUrl)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Open PDF</a>
+            <a href="${escapeHtml(first.downloadUrl)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">Download</a>
+          </div>` : '';
+
+        const isOpen = gIdx < 3;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden';
+        card.innerHTML = `
+          <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')"
+            class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition text-left">
+            <div>
+              <div class="font-extrabold text-sm text-slate-900">${escapeHtml(key)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(sub)}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-extrabold">${rows.length} rows</span>
+          </button>
+          <div class="${isOpen ? '' : 'hidden'} border-t border-slate-100">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-100">
+                    <th class="py-2 px-3">${groupBy === 'itemName' ? 'Date / Staff' : 'Item'}</th>
+                    <th class="py-2 px-3 text-right">Stock</th>
+                    <th class="py-2 px-3 text-right">Req.</th>
+                    <th class="py-2 px-3 text-right">Purchase / Amt</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${bodyRows}</tbody>
+              </table>
+            </div>
+            ${pdfBtns}
+          </div>
+        `;
+        container.appendChild(card);
+        gIdx++;
+      });
+    };
+
+    /* ================= PDF ARCHIVE ================= */
+    function updateTopLastPdfBtn() {
+      const btn = document.getElementById('topLastPdfBtn');
+      if (!recentPdfs || recentPdfs.length === 0) {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+        return;
+      }
+      const latest = recentPdfs[0];
+      btn.href = latest.pdfUrl;
+      document.getElementById('topLastPdfLabel').textContent = latest.checklistId;
+      btn.classList.remove('hidden');
+      btn.classList.add('inline-flex');
+    }
+
+    window.refreshRecentPdfs = function() {
+      if (!authSession) return;
+      showLoading('Refreshing PDF archive...');
+      fetch(`${WEB_APP_URL}?action=getRecentPdfs&syncCode=${encodeURIComponent(authSession.syncCode)}`)
+        .then(res => res.json())
+        .then(data => {
+          hideLoading();
+          if (handleAuthErrorIfAny(data)) return;
+          if (data && data.success) {
+            recentPdfs = data.recentPdfs || [];
+            updateTopLastPdfBtn();
+            renderPdfArchive();
+            showToast('PDF Archive updated.', 'success');
+          } else {
+            showToast((data && data.message) || 'Failed to load PDFs.', 'error');
+          }
+        })
+        .catch(err => { hideLoading(); showToast('Connection error: ' + err.message, 'error'); });
+    };
+
+    function renderPdfArchive() {
+      const grid = document.getElementById('pdfHistoryGrid');
+      const empty = document.getElementById('pdfsEmptyState');
+
+      if (!recentPdfs || recentPdfs.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = recentPdfs.map((pdf, idx) => `
+        <div class="bg-white rounded-2xl p-4 border ${idx === 0 ? 'border-blue-500 ring-2 ring-blue-500/15' : 'border-slate-200'} shadow-xs flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 font-extrabold text-xs flex items-center justify-center shrink-0 border border-red-100">PDF</div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(pdf.checklistId)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(pdf.userName || '-')} &bull; ${pdf.itemCount} items</div>
+              </div>
+            </div>
+            ${idx === 0 ? '<span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-bold uppercase">Latest</span>' : ''}
+          </div>
+          <div class="text-xs text-slate-500">Generated: <strong class="text-slate-700">${escapeHtml(pdf.timestamp || '-')}</strong></div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="${escapeHtml(pdf.pdfUrl)}" target="_blank" class="text-center py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Open PDF</a>
+            <a href="${escapeHtml(pdf.downloadUrl)}" target="_blank" class="text-center py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Download</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ================= CONFIRMATION MODAL & UTILITIES ================= */
+    function openConfirmModal(title, text, okLabel, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalText').textContent = text;
+      const okBtn = document.getElementById('confirmModalOkBtn');
+      okBtn.textContent = okLabel || 'Confirm';
+      confirmCallback = onConfirm;
+      okBtn.onclick = () => {
+        const fn = confirmCallback;
+        closeConfirmModal();
+        if (fn) fn();
+      };
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    window.closeConfirmModal = function() {
+      confirmCallback = null;
+      document.getElementById('confirmModal').classList.add('hidden');
+    };
+
+    function showLoading(text) {
+      document.getElementById('loadingText').textContent = text || 'Please wait...';
+      document.getElementById('loadingLine').classList.remove('hidden');
+      document.getElementById('loadingOverlay').classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      document.getElementById('loadingLine').classList.add('hidden');
+      document.getElementById('loadingOverlay').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-slate-900';
+      el.className = `fixed bottom-5 right-5 z-[1150] px-5 py-3 rounded-xl text-sm font-semibold text-white shadow-xl max-w-md ${color}`;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
