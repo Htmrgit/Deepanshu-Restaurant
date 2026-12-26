@@ -3,279 +3,417 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure File Share Dashboard</title>
+    <title>DR |SecureShare — Multi-File & QR Vault</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <!-- QRCode.js for local client-side QR generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-        
-        body { font-family: 'Plus+Jakarta+Sans', sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap');
 
-        .glass { 
-            background: rgba(255, 255, 255, 0.85); 
-            backdrop-filter: blur(12px); 
-            border: 1px solid rgba(255, 255, 255, 0.4); 
-            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f6fb;
+            background-image: radial-gradient(#d8dee9 1px, transparent 1px);
+            background-size: 20px 20px;
         }
 
-        .tab-active { 
-            border-bottom: 3px solid #6366f1; 
-            color: #6366f1; 
-            background: linear-gradient(to bottom, transparent, rgba(99, 102, 241, 0.05)); 
+        h1, h2, h3, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .vault-shell {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 20px 50px -22px rgba(15, 23, 42, 0.14);
+        }
+
+        .seg-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .seg-active {
+            background: #0f172a;
+            color: #ffffff;
+            box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.35);
         }
 
         #drop-zone {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: all 0.22s ease;
         }
 
-        #drop-zone.dragover { 
-            border-color: #6366f1; 
-            background-color: rgba(99, 102, 241, 0.08);
+        #drop-zone.dragover {
+            border-color: #4f46e5;
+            background: #eef2ff;
             transform: scale(1.01);
         }
 
-        .loader { 
-            border-top-color: #6366f1; 
-            animation: spinner 0.6s linear infinite; 
+        .loader {
+            border-top-color: #4f46e5;
+            animation: spinner 0.65s linear infinite;
         }
 
-        @keyframes spinner { 
-            0% { transform: rotate(0deg); } 
-            100% { transform: rotate(360deg); } 
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
 
-        .btn-hover {
-            transition: all 0.2s ease;
+        .fade-up {
+            animation: fadeUp 0.22s ease-out;
         }
 
-        .btn-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+        /* Compact custom scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-        .gradient-text {
-            background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+        /* QR Canvas centering */
+        #qr-code-box img, #qr-code-box canvas {
+            margin: 0 auto;
+            border-radius: 12px;
         }
     </style>
 </head>
-<body class="bg-[#fcfcfd] min-h-screen text-slate-900">
+<body class="min-h-screen text-slate-900 selection:bg-indigo-100 selection:text-indigo-800">
 
-    <div class="max-w-4xl mx-auto py-10 px-4">
-        <!-- Header -->
-        <header class="flex justify-between items-center mb-10">
-            <div>
-                <h1 class="text-3xl font-bold flex items-center gap-3">
-                    <span class="p-2 bg-indigo-600 rounded-xl shadow-lg shadow-indigo-200">
-                        <i class="fas fa-shield-halved text-white text-xl"></i>
-                    </span>
-                    <span class="gradient-text">SecureShare</span>
-                </h1>
-                <p class="text-slate-500 text-sm mt-1 font-medium">Enterprise-grade file distribution</p>
+    <div class="max-w-5xl mx-auto py-6 px-3 sm:py-8 sm:px-5">
+
+        <!-- Header & Segmented Navigation -->
+        <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-slate-900 text-white flex items-center justify-center shadow-lg shadow-slate-900/20 relative shrink-0">
+                    <i class="fas fa-shield-halved text-lg text-indigo-400"></i>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-white absolute -top-0.5 -right-0.5"></span>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-none">DR-SecureShare</h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 font-medium mt-1">Multi-File Cloud Vault | Deepanshu Restaurant  &bull; Up to 1GB &bull; QR Ready</p>
+                </div>
             </div>
-            <div id="connection-status" class="text-[10px] font-bold uppercase tracking-wider px-4 py-1.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center gap-2">
-                <span class="relative flex h-2 w-2">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                Cloud Active
-            </div>
+
+            <nav class="bg-white/95 p-1.5 rounded-2xl border border-slate-200/90 shadow-sm inline-flex gap-1 w-full md:w-auto">
+                <button onclick="switchTab('upload')" id="tab-upload" class="seg-btn seg-active flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2">
+                    <i class="fas fa-cloud-arrow-up"></i> Upload
+                </button>
+                <button onclick="switchTab('download')" id="tab-download" class="seg-btn flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center justify-center gap-2">
+                    <i class="fas fa-layer-group"></i> Browse
+                </button>
+                <button onclick="switchTab('history')" id="tab-history" class="seg-btn flex-1 md:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center justify-center gap-2">
+                    <i class="fas fa-clock-rotate-left"></i> History
+                </button>
+            </nav>
         </header>
 
-        <div class="glass rounded-3xl overflow-hidden min-h-[600px] flex flex-col">
-            <!-- Navigation Tabs -->
-            <div class="flex border-b border-slate-100 bg-white/50">
-                <button onclick="switchTab('upload')" id="tab-upload" class="flex-1 py-5 font-bold text-slate-500 transition-all tab-active flex items-center justify-center gap-2">
-                    <i class="fas fa-arrow-up-from-bracket"></i>Upload
-                </button>
-                <button onclick="switchTab('download')" id="tab-download" class="flex-1 py-5 font-bold text-slate-500 transition-all flex items-center justify-center gap-2">
-                    <i class="fas fa-magnifying-glass"></i>Browse
-                </button>
-                <button onclick="switchTab('history')" id="tab-history" class="flex-1 py-5 font-bold text-slate-500 transition-all flex items-center justify-center gap-2">
-                    <i class="fas fa-clock-rotate-left"></i>History
-                </button>
+        <!-- Main Vault Container -->
+        <main class="vault-shell rounded-3xl overflow-hidden">
+
+            <!-- Compact Status Bar -->
+            <div class="px-5 py-2.5 bg-slate-900 text-slate-300 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span class="tracking-wide uppercase text-emerald-300">Cloud Active</span>
+                </div>
+                <div class="flex items-center gap-3 font-mono-code text-[10px] text-slate-400">
+                    <span>MAX: 1GB / FILE</span>
+                    <span class="text-slate-600">|</span>
+                    <span>SHA-256 LOCKED</span>
+                </div>
             </div>
 
-            <!-- Main Content Area -->
-            <div class="p-8 flex-grow overflow-y-auto">
-                
-                <!-- 1. UPLOAD SECTION -->
-                <div id="section-upload" class="space-y-8 animate-in fade-in duration-500">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div id="drop-zone" class="border-2 border-dashed border-slate-200 rounded-2xl p-12 text-center transition-all cursor-pointer hover:border-indigo-400 flex flex-col items-center justify-center bg-white shadow-sm group">
-                            <input type="file" id="file-input" class="hidden">
-                            <div class="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                                <i class="fas fa-file-arrow-up text-3xl text-indigo-500"></i>
-                            </div>
-                            <p class="text-slate-700 font-bold" id="file-label">Click to select files</p>
-                            <p class="text-xs text-slate-400 mt-2 font-medium">Drag & drop supports up to 50MB</p>
-                        </div>
+            <div class="p-5 sm:p-7">
 
-                        <div class="space-y-5">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Display Name</label>
-                                <input type="text" id="up-filename" placeholder="e.g. Project Specs" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all">
+                <!-- Global Notification Banner -->
+                <div id="status-box" class="hidden mb-5 p-3.5 rounded-2xl text-xs sm:text-sm font-bold text-center fade-up"></div>
+
+                <!-- ========================================== -->
+                <!-- 1. MULTI-FILE UPLOAD SECTION               -->
+                <!-- ========================================== -->
+                <section id="section-upload" class="space-y-5 fade-up">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+                        <!-- Left: Multi-File Drop Zone & Queue -->
+                        <div class="lg:col-span-7 flex flex-col gap-3">
+                            <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center cursor-pointer hover:border-indigo-500 bg-slate-50/70 flex flex-col items-center justify-center group min-h-[175px]">
+                                <input type="file" id="file-input" class="hidden" multiple>
+                                <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center mb-3 group-hover:scale-105 group-hover:border-indigo-300 transition-all">
+                                    <i class="fas fa-folder-plus text-xl text-indigo-600"></i>
+                                </div>
+                                <p class="text-slate-800 font-bold text-sm">Click or Drag & Drop Multiple Files</p>
+                                <p class="text-[11px] text-slate-400 mt-1 font-medium">Supports batch upload &bull; Up to <span class="text-indigo-600 font-bold">1 GB</span> per file</p>
                             </div>
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Access Passcode</label>
-                                <div class="relative">
-                                    <input type="password" id="up-passcode" placeholder="••••••••" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all pr-12">
-                                    <button type="button" onclick="togglePasswordVisibility('up-passcode')" class="absolute right-4 top-3.5 text-slate-400 hover:text-indigo-600 transition-colors">
-                                        <i class="fas fa-eye" id="up-passcode-icon"></i>
+
+                            <!-- Selected Files Queue -->
+                            <div id="upload-queue-wrapper" class="hidden bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                        <i class="fas fa-list-check text-indigo-500 mr-1.5"></i>
+                                        Queue (<span id="queue-count">0</span>) &bull; <span id="queue-total-size" class="text-indigo-600">0 MB</span>
+                                    </span>
+                                    <button type="button" onclick="clearQueue()" class="text-[11px] font-bold text-rose-500 hover:text-rose-700">
+                                        Clear All
                                     </button>
                                 </div>
-                            </div>
-                            <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100/50">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-[10px] text-indigo-600 font-bold uppercase tracking-widest">Public File ID</span>
-                                    <i class="fas fa-fingerprint text-indigo-300"></i>
+                                <div id="upload-queue-list" class="max-h-[210px] overflow-y-auto divide-y divide-slate-100 p-2 space-y-1.5">
+                                    <!-- Dynamic file queue items -->
                                 </div>
-                                <p id="preview-file-id" class="text-sm font-mono font-bold text-indigo-800 mt-1 tracking-tight">FILE-XXXX-XXXX</p>
                             </div>
-                            <button onclick="handleUpload()" id="btn-upload" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100 flex justify-center items-center gap-2 btn-hover">
-                                <i class="fas fa-lock"></i>
-                                <span>Generate Secure Link</span>
-                            </button>
                         </div>
-                    </div>
 
-                    <div id="up-progress-container" class="hidden bg-white p-5 rounded-2xl border border-slate-100 shadow-sm animate-in slide-in-from-bottom-4 duration-300">
-                        <div class="flex justify-between text-xs mb-3 font-bold">
-                            <span class="text-slate-600 flex items-center gap-2">
-                                <span class="loader w-3 h-3 border-2 border-indigo-200 rounded-full inline-block"></span>
-                                <span id="up-status-text">Uploading...</span>
-                            </span>
-                            <span id="up-progress-percent" class="text-indigo-600">0%</span>
-                        </div>
-                        <div class="w-full bg-slate-100 rounded-full h-3 p-0.5 overflow-hidden">
-                            <div id="up-progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-300 shadow-[0_0_8px_rgba(99,102,241,0.5)]" style="width: 0%"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 2. DOWNLOAD SECTION -->
-                <div id="section-download" class="hidden space-y-6">
-                    <div class="flex flex-col md:flex-row gap-4 mb-2">
-                        <div class="relative flex-grow">
-                            <i class="fas fa-search absolute left-4 top-4 text-slate-400"></i>
-                            <input type="text" id="file-search" placeholder="Search available files..." onkeyup="filterTable()" class="w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
-                        </div>
-                        <button onclick="loadFileList()" class="px-6 py-3.5 bg-slate-100 text-slate-700 rounded-2xl font-bold hover:bg-slate-200 transition-all flex items-center gap-2">
-                            <i class="fas fa-arrows-rotate"></i> Refresh
-                        </button>
-                    </div>
-
-                    <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-white">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-slate-50/50 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
-                                    <th class="px-6 py-4">File Resource</th>
-                                    <th class="px-6 py-4">Identity</th>
-                                    <th class="px-6 py-4">Uploaded</th>
-                                    <th class="px-6 py-4 text-center">Access</th>
-                                </tr>
-                            </thead>
-                            <tbody id="file-table-body" class="text-sm divide-y divide-slate-50">
-                                <!-- Dynamic Content -->
-                            </tbody>
-                        </table>
-                        <div id="table-loader" class="hidden p-16 text-center">
-                            <div class="loader w-10 h-10 border-4 border-slate-100 rounded-full mx-auto mb-4"></div>
-                            <p class="text-slate-400 font-medium">Fetching cloud records...</p>
-                        </div>
-                    </div>
-
-                    <!-- Single Modal for Secure Download -->
-                    <div id="unlock-container" class="hidden p-8 bg-emerald-50 rounded-3xl border border-emerald-100 mt-6 shadow-xl shadow-emerald-50 animate-in zoom-in-95 duration-300">
-                        <div class="flex justify-between items-start mb-6">
-                            <div class="flex items-center gap-4">
-                                <div class="w-12 h-12 bg-white rounded-2xl flex items-center justify-center shadow-sm text-emerald-500">
-                                    <i class="fas fa-key text-xl"></i>
+                        <!-- Right: Batch Security & Upload Trigger -->
+                        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-50/80 border border-slate-200/80 rounded-2xl p-5 space-y-4">
+                            <div class="space-y-4">
+                                <div class="bg-slate-900 text-white p-3.5 rounded-xl flex items-center justify-between">
+                                    <div>
+                                        <span class="block text-[10px] uppercase tracking-widest text-indigo-300 font-bold">Next File ID</span>
+                                        <p id="preview-file-id" class="font-mono-code text-xs sm:text-sm font-semibold mt-0.5">FILE-XXXX-XXXX</p>
+                                    </div>
+                                    <div class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-indigo-300">
+                                        <i class="fas fa-fingerprint text-sm"></i>
+                                    </div>
                                 </div>
+
                                 <div>
-                                    <h3 class="font-bold text-emerald-900 text-lg">Verify Authority</h3>
-                                    <p class="text-xs text-emerald-600 font-bold opacity-70" id="unlock-target-id">REF: ---</p>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                                        Batch Access Passcode
+                                    </label>
+                                    <div class="relative">
+                                        <input type="password" id="up-passcode" placeholder="Minimum 4 characters" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 outline-none transition-all pr-11">
+                                        <button type="button" onclick="togglePasswordVisibility('up-passcode')" class="absolute right-3.5 top-3 text-slate-400 hover:text-indigo-600 transition-colors">
+                                            <i class="fas fa-eye" id="up-passcode-icon"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-1.5 font-medium">This passcode encrypts access &amp; QR generation for all files in this batch.</p>
                                 </div>
                             </div>
-                            <button onclick="closeUnlock()" class="w-8 h-8 rounded-full hover:bg-emerald-100 text-emerald-400 flex items-center justify-center transition-colors">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <div class="flex flex-col sm:flex-row gap-3">
-                            <div class="relative flex-grow">
-                                <input type="password" id="down-passcode" placeholder="Enter Secure Passcode" class="w-full px-5 py-4 bg-white border border-emerald-200 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all font-medium pr-12">
-                                <button type="button" onclick="togglePasswordVisibility('down-passcode')" class="absolute right-4 top-4.5 text-emerald-300 hover:text-emerald-600 transition-colors">
-                                    <i class="fas fa-eye" id="down-passcode-icon"></i>
+
+                            <div class="space-y-3 pt-2">
+                                <button onclick="handleBatchUpload()" id="btn-upload" class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-indigo-600/20 flex justify-center items-center gap-2 text-sm">
+                                    <i class="fas fa-lock"></i>
+                                    <span id="btn-upload-text">Upload &amp; Lock Files</span>
                                 </button>
                             </div>
-                            <button onclick="handleVerifyDownload()" id="btn-verify" class="bg-emerald-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100 flex items-center justify-center gap-2 btn-hover">
-                                <i class="fas fa-download"></i>
-                                <span>Decrypt & Download</span>
+                        </div>
+                    </div>
+
+                    <!-- Overall Batch Progress -->
+                    <div id="up-progress-container" class="hidden bg-white p-4 rounded-2xl border border-indigo-100 shadow-sm fade-up">
+                        <div class="flex justify-between text-xs mb-2 font-bold">
+                            <span class="text-slate-700 flex items-center gap-2">
+                                <span class="loader w-3.5 h-3.5 border-2 border-indigo-200 rounded-full inline-block"></span>
+                                <span id="up-status-text">Preparing upload...</span>
+                            </span>
+                            <span id="up-progress-percent" class="text-indigo-600 font-mono-code">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div id="up-progress-bar" class="bg-indigo-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 2. COMPACT DATE-WISE BROWSE SECTION        -->
+                <!-- ========================================== -->
+                <section id="section-download" class="hidden space-y-4 fade-up">
+                    <!-- Search + Controls -->
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-grow">
+                            <i class="fas fa-search absolute left-3.5 top-3.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="file-search" placeholder="Search file name, ID, or date..." onkeyup="applyBrowseFilters()" class="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="toggleAllGroups()" id="btn-toggle-all" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
+                                <i class="fas fa-angles-down" id="toggle-all-icon"></i>
+                                <span id="toggle-all-text">Expand All</span>
+                            </button>
+                            <button onclick="loadFileList()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap">
+                                <i class="fas fa-arrows-rotate"></i> Refresh
                             </button>
                         </div>
                     </div>
-                </div>
 
-                <!-- 3. HISTORY SECTION -->
-                <div id="section-history" class="hidden space-y-6">
+                    <!-- Quick Date Filter Chips (No Excessive Scrolling!) -->
+                    <div id="date-chips-bar" class="hidden flex items-center gap-2 overflow-x-auto pb-1">
+                        <!-- Dynamic Date Pills -->
+                    </div>
+
+                    <!-- Compact Summary Strip -->
+                    <div id="browse-summary" class="hidden flex items-center justify-between text-[11px] text-slate-500 font-semibold px-1">
+                        <span id="summary-text">0 files across 0 dates</span>
+                        <span class="text-indigo-600 font-bold"><i class="fas fa-table-cells-large mr-1"></i>Compact Grid View</span>
+                    </div>
+
+                    <!-- Loader -->
+                    <div id="table-loader" class="hidden py-14 text-center bg-slate-50/70 rounded-2xl border border-slate-100">
+                        <div class="loader w-8 h-8 border-4 border-slate-200 rounded-full mx-auto mb-3"></div>
+                        <p class="text-slate-500 text-xs font-semibold">Syncing cloud vault...</p>
+                    </div>
+
+                    <!-- Collapsible Date-Wise Groups Container -->
+                    <div id="file-groups-container" class="space-y-3">
+                        <!-- Dynamic Date Accordions -->
+                    </div>
+                </section>
+
+                <!-- ========================================== -->
+                <!-- 3. COMPACT DATE-WISE HISTORY SECTION       -->
+                <!-- ========================================== -->
+                <section id="section-history" class="hidden space-y-4 fade-up">
                     <div class="flex justify-between items-center">
-                        <h2 class="text-xl font-bold text-slate-800">My Activity</h2>
-                        <button onclick="clearHistory()" class="text-xs font-bold text-red-500 hover:bg-red-50 px-3 py-2 rounded-lg transition-colors">
-                            <i class="fas fa-trash-can mr-1"></i> Clear Local History
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-900">Local Activity Timeline</h2>
+                            <p class="text-[11px] text-slate-400 font-medium">Recent uploads saved on this device</p>
+                        </div>
+                        <button onclick="clearHistory()" class="text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-3 py-2 rounded-xl transition-colors">
+                            <i class="fas fa-trash-can mr-1"></i> Clear Local
                         </button>
                     </div>
-                    <div id="history-list" class="space-y-4">
-                        <!-- History items here -->
-                    </div>
-                </div>
 
-                <!-- Status Messages -->
-                <div id="status-box" class="hidden mt-8 p-5 rounded-2xl text-sm text-center font-bold shadow-sm transition-all animate-in slide-in-from-top-2 duration-300"></div>
+                    <div id="history-list" class="space-y-3">
+                        <!-- Dynamic Date-Wise History -->
+                    </div>
+                </section>
+
             </div>
-        </div>
-        
+        </main>
+
         <!-- Footer -->
-        <footer class="mt-12 text-center space-y-4">
-            <div class="flex items-center justify-center gap-6">
-                <div class="h-px bg-slate-200 w-12"></div>
-                <p class="text-[11px] uppercase tracking-[0.2em] font-bold text-slate-400">Security Terminal v2.5</p>
-                <div class="h-px bg-slate-200 w-12"></div>
-            </div>
-            
-            <div class="pt-2">
-                <a href="https://manohar.marketingub.in/" target="_blank" class="inline-flex items-center gap-2 px-6 py-2.5 bg-white border border-slate-100 rounded-full shadow-sm hover:shadow-md hover:border-indigo-100 transition-all group">
-                    <span class="text-[12px] font-medium text-slate-500 group-hover:text-slate-700">Developed by</span>
-                    <span class="text-[12px] font-bold text-indigo-600 group-hover:underline">Thakur Manohar Rajput</span>
-                    <i class="fas fa-external-link-alt text-[10px] text-slate-300 group-hover:text-indigo-400"></i>
+        <footer class="mt-8 text-center space-y-2.5">
+            <p class="text-[10px] uppercase tracking-[0.22em] font-bold text-slate-400">Security Terminal v3.0</p>
+            <div>
+                <a href="https://manohar.marketingub.in/" target="_blank" class="inline-flex items-center gap-2 px-4 py-1.5 bg-white border border-slate-200/80 rounded-full shadow-sm hover:shadow hover:border-indigo-200 transition-all group">
+                    <span class="text-xs font-medium text-slate-500">Developed by</span>
+                    <span class="text-xs font-bold text-indigo-600 group-hover:underline">Thakur Manohar Rajput</span>
+                    <i class="fas fa-arrow-up-right-from-square text-[10px] text-slate-400 group-hover:text-indigo-500"></i>
                 </a>
             </div>
         </footer>
     </div>
 
+    <!-- ========================================== -->
+    <!-- UNLOCK & QR GENERATOR MODAL                -->
+    <!-- ========================================== -->
+    <div id="unlock-container" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl border border-slate-200 shadow-2xl p-6 fade-up">
+
+            <!-- Modal Header -->
+            <div class="flex justify-between items-start mb-4">
+                <div class="flex items-center gap-3">
+                    <div id="modal-icon-box" class="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i id="modal-icon" class="fas fa-key text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="modal-title" class="font-bold text-slate-900 text-base">Verify Authority</h3>
+                        <p class="text-[11px] text-slate-500 font-semibold truncate max-w-[220px]" id="unlock-target-name">File Name</p>
+                        <p class="text-[10px] text-indigo-600 font-mono-code font-semibold mt-0.5" id="unlock-target-id">REF: ---</p>
+                    </div>
+                </div>
+                <button onclick="closeUnlock()" class="w-8 h-8 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- Modal Error Message -->
+            <div id="modal-error" class="hidden mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold text-center"></div>
+
+            <!-- Step 1: Passcode Verification Form -->
+            <div id="modal-passcode-step" class="space-y-3.5">
+                <div class="relative">
+                    <input type="password" id="down-passcode" placeholder="Enter File Passcode" onkeydown="if(event.key==='Enter') handleVerifyAction()" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium outline-none focus:bg-white focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all pr-11">
+                    <button type="button" onclick="togglePasswordVisibility('down-passcode')" class="absolute right-3.5 top-3 text-slate-400 hover:text-indigo-600 transition-colors">
+                        <i class="fas fa-eye" id="down-passcode-icon"></i>
+                    </button>
+                </div>
+                <button onclick="handleVerifyAction()" id="btn-verify" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-sm transition-all shadow-lg flex items-center justify-center gap-2">
+                    <i class="fas fa-download"></i>
+                    <span>Decrypt &amp; Download</span>
+                </button>
+            </div>
+
+            <!-- Step 2: Generated QR Code Panel (Shown after passcode verification in QR mode) -->
+            <div id="modal-qr-step" class="hidden space-y-4 text-center fade-up">
+                <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-5 flex flex-col items-center justify-center">
+                    <div id="qr-code-box" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100 inline-block"></div>
+                    <p class="text-[11px] font-bold text-emerald-600 mt-3 flex items-center gap-1.5">
+                        <i class="fas fa-circle-check"></i> Verified! Scan to download file
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="downloadQRImage()" class="py-2.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                        <i class="fas fa-image"></i> Save QR PNG
+                    </button>
+                    <button onclick="copyVerifiedLink()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                        <i class="fas fa-link"></i> Copy Link
+                    </button>
+                </div>
+                <a id="qr-direct-download" href="#" target="_blank" class="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all">
+                    <i class="fas fa-download"></i> Direct Download File
+                </a>
+            </div>
+
+        </div>
+    </div>
+
     <script>
         // --- CONFIGURATION ---
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwva7VPJ2-Dg-Og8MnCQJG_vh2T0uJWzf9GU4D4x3mgumBUAFX7a-jfnwSLzA6y0w/exec"; // APPS SCRIPT WEB APP URL YAHAN DALEIN
-        
-        let selectedFile = null;
-        let currentFileID = null;
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwva7VPJ2-Dg-Og8MnCQJG_vh2T0uJWzf9GU4D4x3mgumBUAFX7a-jfnwSLzA6y0w/exec";
+        const MAX_FILE_SIZE_BYTES = 1024 * 1024 * 1024; // 1 GB per file
+
+        // --- STATE ---
+        let uploadQueue = []; // [{ id, file, displayName, status }]
         let unlockFileID = null;
+        let unlockFileName = "";
+        let unlockMode = "download"; // 'download' | 'qr'
+        let lastVerifiedUrl = "";
+        let activeDateFilter = "ALL";
+        let allGroupsExpanded = false;
 
         // UI References
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('file-input');
-        const fileLabel = document.getElementById('file-label');
         const statusBox = document.getElementById('status-box');
         const previewID = document.getElementById('preview-file-id');
 
         window.onload = () => {
-            generateNewFileID();
+            previewID.innerText = createUniqueFileID();
             renderHistory();
         };
+
+        // --- UTILITIES ---
+        function createUniqueFileID() {
+            const now = new Date();
+            const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
+            const randomStr = Math.random().toString(36).substring(2, 6).toUpperCase();
+            return `FILE-${dateStr}-${randomStr}`;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+            if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+            if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return bytes + ' B';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[s]));
+        }
 
         function togglePasswordVisibility(inputId) {
             const input = document.getElementById(inputId);
@@ -289,268 +427,691 @@
             }
         }
 
-        function generateNewFileID() {
-            const now = new Date();
-            const dateStr = now.toISOString().slice(0, 10).replace(/-/g, '');
-            const randomStr = Math.random().toString(36).substring(2, 5).toUpperCase();
-            currentFileID = `FILE-${dateStr}-${randomStr}`;
-            previewID.innerText = currentFileID;
-        }
-
         function switchTab(tab) {
             document.querySelectorAll('[id^="section-"]').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.remove('tab-active'));
-            
+            document.querySelectorAll('[id^="tab-"]').forEach(el => {
+                el.classList.remove('seg-active');
+                el.classList.add('text-slate-500');
+            });
+
             document.getElementById(`section-${tab}`).classList.remove('hidden');
-            document.getElementById(`tab-${tab}`).classList.add('tab-active');
-            
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.add('seg-active');
+            activeBtn.classList.remove('text-slate-500');
+
             hideStatus();
             if (tab === 'download') loadFileList();
             if (tab === 'history') renderHistory();
         }
 
-        // --- DRAG & DROP ---
+        // --- DATE GROUPING HELPERS ---
+        function getDateKey(dateValue) {
+            const d = new Date(dateValue);
+            if (isNaN(d.getTime())) return 'unknown';
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDateHeading(dateKey) {
+            if (dateKey === 'unknown') return { label: 'Unknown Date', badge: '' };
+            const [y, m, d] = dateKey.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const today = new Date();
+            const todayKey = getDateKey(today);
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            const yesterdayKey = getDateKey(yesterday);
+
+            const formatted = dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            if (dateKey === todayKey) return { label: formatted, badge: 'Today' };
+            if (dateKey === yesterdayKey) return { label: formatted, badge: 'Yesterday' };
+            return { label: formatted, badge: dateObj.toLocaleDateString('en-US', { weekday: 'short' }) };
+        }
+
+        function formatTimeOnly(dateValue) {
+            const d = new Date(dateValue);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function groupItemsByDate(items, dateField) {
+            const map = {};
+            items.forEach(item => {
+                const key = getDateKey(item[dateField]);
+                if (!map[key]) map[key] = [];
+                map[key].push(item);
+            });
+            return Object.keys(map)
+                .sort((a, b) => (a === 'unknown' ? 1 : b === 'unknown' ? -1 : b.localeCompare(a)))
+                .map(key => ({
+                    dateKey: key,
+                    items: map[key].sort((a, b) => new Date(b[dateField]) - new Date(a[dateField]))
+                }));
+        }
+
+        // ==========================================
+        // MULTI-FILE SELECTION & QUEUE MANAGEMENT
+        // ==========================================
         dropZone.onclick = () => fileInput.click();
         dropZone.ondragover = (e) => { e.preventDefault(); dropZone.classList.add('dragover'); };
         dropZone.ondragleave = () => dropZone.classList.remove('dragover');
         dropZone.ondrop = (e) => {
             e.preventDefault();
             dropZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]);
+            if (e.dataTransfer.files.length) addFilesToQueue(e.dataTransfer.files);
         };
-        fileInput.onchange = (e) => { if (e.target.files.length) handleFileSelect(e.target.files[0]); };
+        fileInput.onchange = (e) => {
+            if (e.target.files.length) addFilesToQueue(e.target.files);
+            fileInput.value = ""; // allow re-selecting same file
+        };
 
-        function handleFileSelect(file) {
-            if (file.size > 50 * 1024 * 1024) {
-                showStatus("Security Error: File exceeds 50MB infrastructure limit.", "error");
-                return;
+        function addFilesToQueue(fileList) {
+            let skipped = 0;
+            Array.from(fileList).forEach(file => {
+                if (file.size > MAX_FILE_SIZE_BYTES) {
+                    skipped++;
+                    return;
+                }
+                const baseName = file.name.includes('.')
+                    ? file.name.split('.').slice(0, -1).join('.')
+                    : file.name;
+
+                uploadQueue.push({
+                    id: createUniqueFileID(),
+                    file,
+                    displayName: baseName,
+                    status: 'pending' // pending | uploading | done | error
+                });
+            });
+
+            if (skipped > 0) {
+                showStatus(`${skipped} file(s) skipped: exceeds 1 GB maximum limit.`, "error");
             }
-            selectedFile = file;
-            fileLabel.innerHTML = `<span class="text-indigo-600 font-bold">${file.name}</span><br><span class="text-[11px] text-slate-400 font-medium">${(file.size/1024/1024).toFixed(2)} MB</span>`;
-            document.getElementById('up-filename').value = file.name.split('.').slice(0, -1).join('.');
+            renderUploadQueue();
         }
 
-        // --- PASSWORD SECURITY (SHA-256) ---
+        function updateQueueName(index, val) {
+            if (uploadQueue[index]) uploadQueue[index].displayName = val;
+        }
+
+        function removeQueueItem(index) {
+            uploadQueue.splice(index, 1);
+            renderUploadQueue();
+        }
+
+        function clearQueue() {
+            uploadQueue = [];
+            renderUploadQueue();
+        }
+
+        function renderUploadQueue() {
+            const wrapper = document.getElementById('upload-queue-wrapper');
+            const listEl = document.getElementById('upload-queue-list');
+            const countEl = document.getElementById('queue-count');
+            const totalSizeEl = document.getElementById('queue-total-size');
+            const btnText = document.getElementById('btn-upload-text');
+
+            if (uploadQueue.length === 0) {
+                wrapper.classList.add('hidden');
+                btnText.innerText = "Upload & Lock Files";
+                previewID.innerText = createUniqueFileID();
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+            countEl.innerText = uploadQueue.length;
+            const totalBytes = uploadQueue.reduce((sum, item) => sum + item.file.size, 0);
+            totalSizeEl.innerText = formatFileSize(totalBytes);
+            previewID.innerText = uploadQueue[0].id + (uploadQueue.length > 1 ? ` (+${uploadQueue.length - 1} more)` : '');
+            btnText.innerText = `Upload ${uploadQueue.length} ${uploadQueue.length === 1 ? 'File' : 'Files'}`;
+
+            listEl.innerHTML = uploadQueue.map((item, idx) => {
+                let statusBadge = `<span class="text-[10px] font-bold text-slate-400">Ready</span>`;
+                if (item.status === 'uploading') statusBadge = `<span class="text-[10px] font-bold text-indigo-600"><i class="fas fa-spinner fa-spin mr-1"></i>Uploading</span>`;
+                if (item.status === 'done') statusBadge = `<span class="text-[10px] font-bold text-emerald-600"><i class="fas fa-check-circle mr-1"></i>Done</span>`;
+                if (item.status === 'error') statusBadge = `<span class="text-[10px] font-bold text-rose-600"><i class="fas fa-circle-exclamation mr-1"></i>Failed</span>`;
+
+                return `
+                    <div class="flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
+                            <i class="fas fa-file"></i>
+                        </div>
+                        <div class="min-w-0 flex-grow">
+                            <input type="text" value="${escapeHtml(item.displayName)}" onchange="updateQueueName(${idx}, this.value)"
+                                   class="w-full text-xs font-bold text-slate-800 bg-transparent border-b border-transparent focus:border-indigo-400 outline-none truncate"
+                                   placeholder="Display name">
+                            <div class="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                                <span class="font-mono-code text-indigo-500 font-semibold">${item.id}</span>
+                                <span>&bull;</span>
+                                <span>${formatFileSize(item.file.size)}</span>
+                                <span>&bull;</span>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <button type="button" onclick="removeQueueItem(${idx})" class="w-7 h-7 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center shrink-0" title="Remove">
+                            <i class="fas fa-times text-xs"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- SHA-256 HASHING ---
         async function hashPasscode(passcode) {
             const encoder = new TextEncoder();
-            const data = encoder.encode(passcode);
-            const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+            const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoder.encode(passcode));
             return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
-        // --- UPLOAD ---
-        async function handleUpload() {
-            const nameInput = document.getElementById('up-filename').value;
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = () => reject(new Error("Could not read file."));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // --- BATCH UPLOAD ---
+        async function handleBatchUpload() {
             const passInput = document.getElementById('up-passcode').value;
             const btn = document.getElementById('btn-upload');
 
-            if (!selectedFile || !nameInput || passInput.length < 4) {
-                showStatus("Please verify fields: File missing or passcode too short.", "error");
+            if (uploadQueue.length === 0) {
+                showStatus("Please select at least one file to upload.", "error");
                 return;
             }
-
-            if (!SCRIPT_URL) {
-                showStatus("System Configuration Error: API Endpoint missing.", "error");
+            if (passInput.length < 4) {
+                showStatus("Passcode must be at least 4 characters long.", "error");
                 return;
             }
 
             btn.disabled = true;
-            btn.innerHTML = `<div class="loader w-5 h-5 border-2 border-white rounded-full mr-2"></div> Processing...`;
             document.getElementById('up-progress-container').classList.remove('hidden');
             hideStatus();
 
-            try {
-                const hashedPass = await hashPasscode(passInput);
-                const reader = new FileReader();
-                
-                reader.onload = async function() {
-                    const base64Data = reader.result.split(',')[1];
+            const hashedPass = await hashPasscode(passInput);
+            const total = uploadQueue.length;
+            let successCount = 0;
+            let failCount = 0;
+
+            for (let i = 0; i < total; i++) {
+                const item = uploadQueue[i];
+                if (item.status === 'done') {
+                    successCount++;
+                    continue;
+                }
+
+                item.status = 'uploading';
+                renderUploadQueue();
+                const basePct = Math.round((i / total) * 100);
+                updateProgress(Math.max(5, basePct), `Uploading ${i + 1} of ${total}: ${item.displayName}`);
+
+                try {
+                    const base64Data = await readFileAsBase64(item.file);
                     const formData = new URLSearchParams();
                     formData.append('action', 'upload');
                     formData.append('fileData', base64Data);
-                    formData.append('fileName', nameInput);
-                    formData.append('fileID', currentFileID);
-                    formData.append('mimeType', selectedFile.type);
+                    formData.append('fileName', item.displayName.trim() || item.file.name);
+                    formData.append('fileID', item.id);
+                    formData.append('mimeType', item.file.type || 'application/octet-stream');
                     formData.append('passcode', hashedPass);
-
-                    updateProgress(40, "Handshaking with Cloud...");
 
                     const response = await fetch(SCRIPT_URL, { method: 'POST', body: formData });
                     const result = await response.json();
 
                     if (result.status === 'success') {
-                        updateProgress(100, "Storage Secured!");
-                        saveToHistory(nameInput, currentFileID);
-                        showStatus(`Authorization Granted. File ID: ${currentFileID}`, "success");
-                        resetUploadForm();
+                        item.status = 'done';
+                        successCount++;
+                        saveToHistory(item.displayName.trim() || item.file.name, item.id);
                     } else {
-                        showStatus(result.message || "Encryption failed.", "error");
+                        item.status = 'error';
+                        failCount++;
                     }
-                    btn.disabled = false;
-                    btn.innerHTML = `<i class="fas fa-lock"></i><span>Generate Secure Link</span>`;
-                };
-                reader.readAsDataURL(selectedFile);
-            } catch (err) {
-                showStatus("Connection Interrupt: " + err.message, "error");
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-lock"></i><span>Generate Secure Link</span>`;
+                } catch (err) {
+                    item.status = 'error';
+                    failCount++;
+                }
+
+                renderUploadQueue();
+                updateProgress(Math.round(((i + 1) / total) * 100), `Completed ${i + 1} of ${total}`);
+            }
+
+            btn.disabled = false;
+
+            if (failCount === 0) {
+                showStatus(`All ${successCount} file(s) uploaded and encrypted successfully!`, "success");
+                document.getElementById('up-passcode').value = "";
+                setTimeout(() => {
+                    uploadQueue = [];
+                    renderUploadQueue();
+                    document.getElementById('up-progress-container').classList.add('hidden');
+                }, 2200);
+            } else {
+                showStatus(`Uploaded ${successCount} file(s). ${failCount} failed (very large files may exceed Apps Script payload limits).`, "error");
             }
         }
 
-        function resetUploadForm() {
-            selectedFile = null;
-            fileLabel.innerText = "Click to select files";
-            document.getElementById('up-filename').value = "";
-            document.getElementById('up-passcode').value = "";
-            generateNewFileID();
-            setTimeout(() => document.getElementById('up-progress-container').classList.add('hidden'), 3000);
-        }
-
-        // --- DOWNLOAD LIST ---
+        // ==========================================
+        // COMPACT DATE-WISE BROWSE VIEW
+        // ==========================================
         async function loadFileList() {
             if (!SCRIPT_URL) return;
-            const tableBody = document.getElementById('file-table-body');
+            const container = document.getElementById('file-groups-container');
             const loader = document.getElementById('table-loader');
-            const unlockBox = document.getElementById('unlock-container');
-            
-            tableBody.innerHTML = "";
+            const summary = document.getElementById('browse-summary');
+            const chipsBar = document.getElementById('date-chips-bar');
+
+            container.innerHTML = "";
+            summary.classList.add('hidden');
+            chipsBar.classList.add('hidden');
             loader.classList.remove('hidden');
-            unlockBox.classList.add('hidden');
+            activeDateFilter = "ALL";
+            allGroupsExpanded = false;
+            updateToggleAllBtn();
 
             try {
                 const res = await fetch(`${SCRIPT_URL}?action=list`);
                 const files = await res.json();
                 loader.classList.add('hidden');
 
-                if (files.length === 0) {
-                    tableBody.innerHTML = `<tr><td colspan="4" class="p-12 text-center text-slate-400 italic font-medium">Repository is empty.</td></tr>`;
+                if (!files || files.length === 0) {
+                    container.innerHTML = `
+                        <div class="p-12 text-center bg-slate-50/70 border-2 border-dashed border-slate-200 rounded-2xl">
+                            <i class="fas fa-folder-open text-2xl text-slate-300 mb-2"></i>
+                            <p class="text-slate-400 text-xs font-semibold">Repository is empty.</p>
+                        </div>`;
                     return;
                 }
 
+                // Deduplicate by ID
                 const uniqueIds = new Set();
-                const filteredFiles = files.filter(file => {
-                    if (!uniqueIds.has(file.id)) {
-                        uniqueIds.add(file.id);
-                        return true;
-                    }
-                    return false;
+                const uniqueFiles = files.filter(f => !uniqueIds.has(f.id) && uniqueIds.add(f.id));
+                const grouped = groupItemsByDate(uniqueFiles, 'date');
+
+                document.getElementById('summary-text').innerText =
+                    `${uniqueFiles.length} ${uniqueFiles.length === 1 ? 'file' : 'files'} across ${grouped.length} ${grouped.length === 1 ? 'date' : 'dates'}`;
+                summary.classList.remove('hidden');
+
+                // Build Quick Date Filter Chips
+                chipsBar.innerHTML = `
+                    <button onclick="selectDateChip('ALL')" data-chip="ALL" class="date-chip shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition-all">
+                        All Dates (${uniqueFiles.length})
+                    </button>
+                ` + grouped.map(g => {
+                    const { label, badge } = formatDateHeading(g.dateKey);
+                    const chipTitle = badge === 'Today' || badge === 'Yesterday' ? badge : label;
+                    return `
+                        <button onclick="selectDateChip('${g.dateKey}')" data-chip="${g.dateKey}" class="date-chip shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all">
+                            ${chipTitle} <span class="opacity-60">(${g.items.length})</span>
+                        </button>
+                    `;
+                }).join('');
+                chipsBar.classList.remove('hidden');
+
+                // Render Collapsible Date Accordions with Compact 2-Column Grid
+                grouped.forEach((group, groupIdx) => {
+                    const { label, badge } = formatDateHeading(group.dateKey);
+                    // Only expand the most recent 2 dates by default so scrolling stays minimal
+                    const isOpen = groupIdx < 2;
+
+                    const groupEl = document.createElement('div');
+                    groupEl.className = 'date-group-card bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm';
+                    groupEl.setAttribute('data-date-key', group.dateKey);
+
+                    const cardsHtml = group.items.map(file => {
+                        const safeName = escapeHtml(file.name);
+                        const jsSafeName = safeName.replace(/'/g, "\\'");
+                        const timeStr = formatTimeOnly(file.date);
+
+                        return `
+                            <div class="file-item-row bg-slate-50/70 hover:bg-white border border-slate-200/80 hover:border-indigo-300 rounded-xl p-3 flex items-center justify-between gap-2.5 transition-all"
+                                 data-search="${(file.name + ' ' + file.id + ' ' + label + ' ' + badge).toLowerCase()}">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 text-xs">
+                                        <i class="fas fa-file-shield"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-slate-800 text-xs sm:text-sm truncate" title="${safeName}">${safeName}</p>
+                                        <div class="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                                            <code class="font-mono-code font-semibold text-indigo-600 bg-indigo-50/80 px-1.5 py-0.5 rounded">${file.id}</code>
+                                            ${timeStr ? `<span class="text-slate-400 font-medium">${timeStr}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="copyToClipboard('${file.id}')" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-200 flex items-center justify-center transition-all" title="Copy ID">
+                                        <i class="fas fa-copy text-[11px]"></i>
+                                    </button>
+                                    <button onclick="openAuthModal('${file.id}', '${jsSafeName}', 'qr')" class="w-8 h-8 rounded-lg bg-violet-50 border border-violet-200 text-violet-600 hover:bg-violet-600 hover:text-white flex items-center justify-center transition-all" title="Generate QR Code">
+                                        <i class="fas fa-qrcode text-xs"></i>
+                                    </button>
+                                    <button onclick="openAuthModal('${file.id}', '${jsSafeName}', 'download')" class="px-2.5 h-8 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white font-bold text-[11px] flex items-center gap-1 transition-all" title="Unlock & Download">
+                                        <i class="fas fa-key text-[10px]"></i>
+                                        <span class="hidden sm:inline">Unlock</span>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+
+                    groupEl.innerHTML = `
+                        <button type="button" onclick="toggleSingleGroup(this)" class="w-full px-4 py-3 bg-slate-50/90 hover:bg-slate-100/80 flex items-center justify-between transition-colors text-left">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-slate-900 text-indigo-300 flex items-center justify-center text-[11px]">
+                                    <i class="fas fa-calendar-day"></i>
+                                </div>
+                                <span class="font-bold text-slate-900 text-xs sm:text-sm">${label}</span>
+                                ${badge ? `<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100">${badge}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <span class="group-count-badge text-[10px] font-bold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">${group.items.length} ${group.items.length === 1 ? 'file' : 'files'}</span>
+                                <i class="group-chevron fas fa-chevron-down text-xs text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+                            </div>
+                        </button>
+                        <div class="group-body p-3 grid grid-cols-1 md:grid-cols-2 gap-2.5 ${isOpen ? '' : 'hidden'}">
+                            ${cardsHtml}
+                        </div>
+                    `;
+                    container.appendChild(groupEl);
                 });
 
-                filteredFiles.forEach(file => {
-                    const row = document.createElement('tr');
-                    row.className = "hover:bg-slate-50/50 transition-colors group";
-                    row.innerHTML = `
-                        <td class="px-6 py-5 font-bold text-slate-800">
-                            <div class="flex items-center gap-3">
-                                <i class="fas fa-file-lines text-slate-300 group-hover:text-indigo-400"></i>
-                                ${file.name}
-                            </div>
-                        </td>
-                        <td class="px-6 py-5"><code class="bg-indigo-50/50 px-2 py-1 rounded-lg text-indigo-600 text-xs font-bold">${file.id}</code></td>
-                        <td class="px-6 py-5 text-slate-400 text-xs font-medium">${new Date(file.date).toLocaleDateString()}</td>
-                        <td class="px-6 py-5 text-center">
-                            <button onclick="openUnlock('${file.id}')" class="bg-white border border-slate-200 text-slate-700 px-4 py-2 rounded-xl font-bold text-xs hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-all shadow-sm">
-                                <i class="fas fa-key mr-1"></i> Unlock
-                            </button>
-                        </td>
-                    `;
-                    tableBody.appendChild(row);
-                });
+                if (document.getElementById('file-search').value.trim()) {
+                    applyBrowseFilters();
+                }
             } catch (e) {
                 loader.classList.add('hidden');
                 showStatus("Cloud Synchronization Failed.", "error");
             }
         }
 
-        function openUnlock(id) {
+        function toggleSingleGroup(headerBtn) {
+            const card = headerBtn.closest('.date-group-card');
+            const body = card.querySelector('.group-body');
+            const chevron = card.querySelector('.group-chevron');
+            body.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function toggleAllGroups() {
+            allGroupsExpanded = !allGroupsExpanded;
+            document.querySelectorAll('#file-groups-container .date-group-card').forEach(card => {
+                const body = card.querySelector('.group-body');
+                const chevron = card.querySelector('.group-chevron');
+                if (allGroupsExpanded) {
+                    body.classList.remove('hidden');
+                    chevron.classList.add('rotate-180');
+                } else {
+                    body.classList.add('hidden');
+                    chevron.classList.remove('rotate-180');
+                }
+            });
+            updateToggleAllBtn();
+        }
+
+        function updateToggleAllBtn() {
+            const icon = document.getElementById('toggle-all-icon');
+            const text = document.getElementById('toggle-all-text');
+            if (!icon || !text) return;
+            icon.className = allGroupsExpanded ? 'fas fa-angles-up' : 'fas fa-angles-down';
+            text.innerText = allGroupsExpanded ? 'Collapse All' : 'Expand All';
+        }
+
+        function selectDateChip(dateKey) {
+            activeDateFilter = dateKey;
+            document.querySelectorAll('.date-chip').forEach(btn => {
+                const isSelected = btn.getAttribute('data-chip') === dateKey;
+                btn.className = isSelected
+                    ? 'date-chip shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 text-white transition-all'
+                    : 'date-chip shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 transition-all';
+            });
+            applyBrowseFilters();
+        }
+
+        function applyBrowseFilters() {
+            const q = document.getElementById('file-search').value.trim().toLowerCase();
+            const groups = document.querySelectorAll('#file-groups-container .date-group-card');
+
+            groups.forEach(group => {
+                const groupDateKey = group.getAttribute('data-date-key');
+                const matchesDateChip = activeDateFilter === 'ALL' || groupDateKey === activeDateFilter;
+                const items = group.querySelectorAll('.file-item-row');
+                let visibleCount = 0;
+
+                items.forEach(item => {
+                    const match = matchesDateChip && item.getAttribute('data-search').includes(q);
+                    item.style.display = match ? '' : 'none';
+                    if (match) visibleCount++;
+                });
+
+                group.style.display = visibleCount > 0 ? '' : 'none';
+                const badge = group.querySelector('.group-count-badge');
+                if (badge) badge.innerText = `${visibleCount} ${visibleCount === 1 ? 'file' : 'files'}`;
+
+                // Auto-expand matching group when searching or selecting a specific date chip
+                if (visibleCount > 0 && (q.length > 0 || activeDateFilter !== 'ALL')) {
+                    group.querySelector('.group-body').classList.remove('hidden');
+                    group.querySelector('.group-chevron').classList.add('rotate-180');
+                }
+            });
+        }
+
+        // ==========================================
+        // UNLOCK & QR CODE VERIFICATION MODAL
+        // ==========================================
+        function openAuthModal(id, name, mode = 'download') {
             unlockFileID = id;
-            document.getElementById('unlock-target-id').innerText = `REFERENCE ID: ${id}`;
-            document.getElementById('unlock-container').classList.remove('hidden');
-            document.getElementById('down-passcode').value = "";
-            document.getElementById('down-passcode').focus();
-            document.getElementById('unlock-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            unlockFileName = name || id;
+            unlockMode = mode;
+            lastVerifiedUrl = "";
+
+            const modal = document.getElementById('unlock-container');
+            const iconBox = document.getElementById('modal-icon-box');
+            const icon = document.getElementById('modal-icon');
+            const title = document.getElementById('modal-title');
+            const verifyBtn = document.getElementById('btn-verify');
+
+            document.getElementById('unlock-target-name').innerText = unlockFileName;
+            document.getElementById('unlock-target-id').innerText = `REF: ${id}`;
+            document.getElementById('modal-error').classList.add('hidden');
+            document.getElementById('modal-passcode-step').classList.remove('hidden');
+            document.getElementById('modal-qr-step').classList.add('hidden');
+            document.getElementById('qr-code-box').innerHTML = "";
+
+            if (mode === 'qr') {
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-violet-50 border border-violet-100 text-violet-600 flex items-center justify-center shrink-0';
+                icon.className = 'fas fa-qrcode text-lg';
+                title.innerText = 'Verify to Generate QR';
+                verifyBtn.className = 'w-full bg-violet-600 hover:bg-violet-700 text-white py-3.5 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-violet-600/20 flex items-center justify-center gap-2';
+                verifyBtn.innerHTML = `<i class="fas fa-qrcode"></i><span>Verify &amp; Generate QR</span>`;
+            } else {
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0';
+                icon.className = 'fas fa-key text-lg';
+                title.innerText = 'Verify Authority';
+                verifyBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-2xl font-bold text-sm transition-all shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2';
+                verifyBtn.innerHTML = `<i class="fas fa-download"></i><span>Decrypt &amp; Download</span>`;
+            }
+
+            modal.classList.remove('hidden');
+            const input = document.getElementById('down-passcode');
+            input.value = "";
+            setTimeout(() => input.focus(), 50);
         }
 
         function closeUnlock() {
             document.getElementById('unlock-container').classList.add('hidden');
             unlockFileID = null;
+            lastVerifiedUrl = "";
         }
 
-        async function handleVerifyDownload() {
+        function showModalError(msg) {
+            const errEl = document.getElementById('modal-error');
+            errEl.innerText = msg;
+            errEl.classList.remove('hidden');
+        }
+
+        async function handleVerifyAction() {
             const passInput = document.getElementById('down-passcode').value;
             const btn = document.getElementById('btn-verify');
+            document.getElementById('modal-error').classList.add('hidden');
 
             if (!passInput || !unlockFileID) {
-                showStatus("Credentials required for decryption.", "error");
+                showModalError("Please enter the file passcode.");
                 return;
             }
 
             btn.disabled = true;
-            btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Decrypting...`;
-            hideStatus();
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i><span>Verifying...</span>`;
 
             try {
                 const hashedPass = await hashPasscode(passInput);
                 const response = await fetch(`${SCRIPT_URL}?action=verify&fileID=${unlockFileID}&passcode=${hashedPass}`);
                 const result = await response.json();
 
-                if (result.status === 'success') {
-                    showStatus("Decryption Successful. Payload delivery started.", "success");
-                    const link = document.createElement('a');
-                    link.href = result.downloadUrl;
-                    link.target = "_blank";
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    closeUnlock();
+                if (result.status === 'success' && result.downloadUrl) {
+                    lastVerifiedUrl = result.downloadUrl;
+
+                    if (unlockMode === 'qr') {
+                        // Show QR Code after successful password verification
+                        document.getElementById('modal-passcode-step').classList.add('hidden');
+                        document.getElementById('modal-qr-step').classList.remove('hidden');
+                        document.getElementById('modal-title').innerText = 'Download QR Ready';
+                        document.getElementById('qr-direct-download').href = lastVerifiedUrl;
+
+                        const qrBox = document.getElementById('qr-code-box');
+                        qrBox.innerHTML = "";
+                        new QRCode(qrBox, {
+                            text: lastVerifiedUrl,
+                            width: 196,
+                            height: 196,
+                            colorDark: "#0f172a",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.M
+                        });
+                    } else {
+                        // Standard Decrypt & Download
+                        showStatus("Decryption Successful. Download started.", "success");
+                        const link = document.createElement('a');
+                        link.href = lastVerifiedUrl;
+                        link.target = "_blank";
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        closeUnlock();
+                    }
                 } else {
-                    showStatus(result.message || "Authentication Denied: Invalid Passcode.", "error");
+                    showModalError(result.message || "Invalid Passcode. Access Denied.");
                 }
             } catch (e) {
-                showStatus("Network Protocol Error.", "error");
+                showModalError("Network error while verifying passcode.");
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-download"></i><span>Unlock & Download</span>`;
+                if (unlockMode === 'qr') {
+                    btn.innerHTML = `<i class="fas fa-qrcode"></i><span>Verify &amp; Generate QR</span>`;
+                } else {
+                    btn.innerHTML = `<i class="fas fa-download"></i><span>Decrypt &amp; Download</span>`;
+                }
             }
         }
 
-        // --- HISTORY ---
+        function downloadQRImage() {
+            const qrBox = document.getElementById('qr-code-box');
+            const canvas = qrBox.querySelector('canvas');
+            const img = qrBox.querySelector('img');
+            let dataUrl = "";
+
+            if (canvas) {
+                dataUrl = canvas.toDataURL('image/png');
+            } else if (img && img.src) {
+                dataUrl = img.src;
+            }
+
+            if (!dataUrl) {
+                showModalError("QR image not ready yet.");
+                return;
+            }
+
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `${unlockFileID || 'secureshare'}-QR.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function copyVerifiedLink() {
+            if (!lastVerifiedUrl) return;
+            copyToClipboard(lastVerifiedUrl, "Verified Download Link Copied!");
+        }
+
+        // ==========================================
+        // COMPACT DATE-WISE HISTORY
+        // ==========================================
         function saveToHistory(name, id) {
             let history = JSON.parse(localStorage.getItem('ss_history') || '[]');
             history.unshift({ name, id, time: new Date().toISOString() });
-            localStorage.setItem('ss_history', JSON.stringify(history.slice(0, 10)));
+            localStorage.setItem('ss_history', JSON.stringify(history.slice(0, 30)));
         }
 
         function renderHistory() {
             const container = document.getElementById('history-list');
             const history = JSON.parse(localStorage.getItem('ss_history') || '[]');
-            
+
             if (history.length === 0) {
-                container.innerHTML = `<div class="p-16 text-center text-slate-300 border-2 border-dashed border-slate-100 rounded-3xl font-bold italic">No local activity logs found.</div>`;
+                container.innerHTML = `
+                    <div class="p-12 text-center bg-slate-50/70 border-2 border-dashed border-slate-200 rounded-2xl">
+                        <i class="fas fa-clock-rotate-left text-2xl text-slate-300 mb-2"></i>
+                        <p class="text-slate-400 text-xs font-semibold">No local activity logs found.</p>
+                    </div>`;
                 return;
             }
 
-            container.innerHTML = history.map(item => `
-                <div class="bg-white p-5 rounded-2xl border border-slate-100 flex justify-between items-center shadow-sm hover:shadow-md transition-all group">
-                    <div class="flex items-center gap-4">
-                        <div class="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center text-slate-300 group-hover:bg-indigo-50 group-hover:text-indigo-500 transition-colors">
-                            <i class="fas fa-file-shield"></i>
+            const grouped = groupItemsByDate(history, 'time');
+
+            container.innerHTML = grouped.map(group => {
+                const { label, badge } = formatDateHeading(group.dateKey);
+                const cardsHtml = group.items.map(item => {
+                    const safeName = escapeHtml(item.name);
+                    const jsSafeName = safeName.replace(/'/g, "\\'");
+                    return `
+                        <div class="bg-slate-50/70 hover:bg-white border border-slate-200/80 rounded-xl p-3 flex items-center justify-between gap-2.5 transition-all">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 text-xs">
+                                    <i class="fas fa-file-shield"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-bold text-slate-800 text-xs sm:text-sm truncate">${safeName}</p>
+                                    <p class="text-[10px] text-slate-400 font-mono-code font-medium mt-0.5">${item.id} &bull; ${formatTimeOnly(item.time)}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-1 shrink-0">
+                                <button onclick="copyToClipboard('${item.id}')" class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 flex items-center justify-center" title="Copy ID">
+                                    <i class="fas fa-copy text-[11px]"></i>
+                                </button>
+                                <button onclick="openAuthModal('${item.id}', '${jsSafeName}', 'qr')" class="w-8 h-8 rounded-lg bg-violet-50 border border-violet-200 text-violet-600 hover:bg-violet-600 hover:text-white flex items-center justify-center" title="Generate QR">
+                                    <i class="fas fa-qrcode text-xs"></i>
+                                </button>
+                                <button onclick="openAuthModal('${item.id}', '${jsSafeName}', 'download')" class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center" title="Unlock & Download">
+                                    <i class="fas fa-cloud-arrow-down text-xs"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div>
-                            <p class="font-bold text-slate-800">${item.name}</p>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">${item.id} &bull; ${new Date(item.time).toLocaleString()}</p>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-sm">
+                        <div class="px-4 py-2.5 bg-slate-50 flex items-center justify-between border-b border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-calendar-day text-indigo-500 text-xs"></i>
+                                <span class="font-bold text-slate-800 text-xs">${label}</span>
+                                ${badge ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600">${badge}</span>` : ''}
+                            </div>
+                            <span class="text-[10px] font-bold text-slate-500">${group.items.length} ${group.items.length === 1 ? 'log' : 'logs'}</span>
                         </div>
+                        <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-2.5">${cardsHtml}</div>
                     </div>
-                    <div class="flex gap-1">
-                        <button onclick="copyToClipboard('${item.id}')" class="w-10 h-10 rounded-xl text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-all" title="Copy Resource ID">
-                            <i class="fas fa-copy"></i>
-                        </button>
-                        <button onclick="switchTab('download'); openUnlock('${item.id}')" class="w-10 h-10 rounded-xl text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 transition-all" title="Request Access">
-                            <i class="fas fa-cloud-arrow-down"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function clearHistory() {
@@ -558,29 +1119,26 @@
             renderHistory();
         }
 
-        function copyToClipboard(text) {
+        // --- CLIPBOARD (iFrame-safe) ---
+        function copyToClipboard(text, customMessage) {
             const el = document.createElement('textarea');
             el.value = text;
+            el.setAttribute('readonly', '');
+            el.style.position = 'absolute';
+            el.style.left = '-9999px';
             document.body.appendChild(el);
             el.select();
             document.execCommand('copy');
             document.body.removeChild(el);
-            showStatus("Identity Link Copied to Clipboard.", "success");
-        }
-
-        function filterTable() {
-            const q = document.getElementById('file-search').value.toLowerCase();
-            const rows = document.querySelectorAll('#file-table-body tr');
-            rows.forEach(row => {
-                const text = row.innerText.toLowerCase();
-                row.style.display = text.includes(q) ? '' : 'none';
-            });
+            showStatus(customMessage || "Identity ID Copied to Clipboard.", "success");
         }
 
         function showStatus(msg, type) {
             statusBox.innerText = msg;
-            statusBox.className = `mt-8 p-5 rounded-2xl text-sm text-center block shadow-sm border ${
-                type === 'error' ? 'bg-red-50 text-red-600 border-red-100' : 'bg-emerald-50 text-emerald-700 border-emerald-100'
+            statusBox.className = `mb-5 p-3.5 rounded-2xl text-xs sm:text-sm font-bold text-center block border fade-up ${
+                type === 'error'
+                    ? 'bg-rose-50 text-rose-600 border-rose-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
             }`;
             setTimeout(hideStatus, 5000);
         }
