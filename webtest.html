@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Html5-QRCode Library for Mobile Camera Barcode & QR Scanning -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Tesseract.js for On-Device Product Label OCR Reading -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <!-- Google Font: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -202,7 +204,7 @@
               <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
               <path d="M7 8v8M11 8v8M14 8v8M17 8v8"></path>
             </svg>
-            <span>Scan Product Barcode</span>
+            <span>Scan Barcode &amp; Label</span>
           </button>
 
           <!-- Manual Search Fallback -->
@@ -451,104 +453,26 @@
             <option value="itemName">Group: By Item Name</option>
             <option value="none">No Grouping (Table)</option>
           </select>
-
-          <div class="grid grid-cols-2 gap-2">
-            <input type="date" id="logDateFrom" onchange="onCustomDateFilterChange()" class="px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs">
-            <input type="date" id="logDateTo" onchange="onCustomDateFilterChange()" class="px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs">
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="quickDateAll" onclick="setQuickDateFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white">All Dates</button>
-            <button type="button" id="quickDateToday" onclick="setQuickDateFilter('today')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Today</button>
-            <button type="button" id="quickDate7d" onclick="setQuickDateFilter('7d')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">7 Days</button>
-            <button type="button" id="reqOnlyPill" onclick="toggleReqOnlyFilter()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Req. Only</button>
-          </div>
-        </section>
-
-        <div id="logsEmptyState" class="hidden py-8 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200">
-          No log records match your filters.
-        </div>
-        <div id="logsOutputContainer" class="space-y-2.5"></div>
-      </main>
-
-      <!-- ================================================================= -->
-      <!-- VIEW 6: LAST PDFs                                                 -->
-      <!-- ================================================================= -->
-      <main id="pdfsView" class="hidden">
-        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-extrabold text-slate-900">Recent Checklist PDFs</h2>
-            <button type="button" onclick="refreshRecentPdfs()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700">Refresh</button>
-          </div>
-
-          <div id="pdfsEmptyState" class="hidden py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-            No generated PDFs found yet.
-          </div>
-
-          <div id="pdfHistoryList" class="space-y-2.5"></div>
-        </section>
-      </main>
-    </div>
-
-    <!-- Bottom Mobile Navigation Bar (4 Tabs) -->
-    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
-      <div class="max-w-lg mx-auto grid grid-cols-4">
-        <button type="button" id="navChecklistTab" onclick="openChecklistTab()" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-blue-600 font-bold text-[11px] border-t-2 border-blue-600">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M9 11l3 3L22 4"></path>
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-          </svg>
-          <span>Checklist</span>
-        </button>
-
-        <button type="button" id="navItemsTab" onclick="openItemsTab()" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-          </svg>
-          <span>Items</span>
-        </button>
-
-        <button type="button" id="navLogsTab" onclick="openLogsTab()" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <line x1="8" y1="6" x2="21" y2="6"></line>
-            <line x1="8" y1="12" x2="21" y2="12"></line>
-            <line x1="8" y1="18" x2="21" y2="18"></line>
-            <line x1="3" y1="6" x2="3.01" y2="6"></line>
-            <line x1="3" y1="12" x2="3.01" y2="12"></line>
-            <line x1="3" y1="18" x2="3.01" y2="18"></line>
-          </svg>
-          <span>Logs</span>
-        </button>
-
-        <button type="button" id="navPdfsTab" onclick="openRecentPdfsTab()" class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-          </svg>
-          <span>Last PDFs</span>
-        </button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODALS                                                                -->
-  <!-- ===================================================================== -->
-
-  <!-- 1. CAMERA BARCODE SCANNER MODAL -->
+  <!-- 1. CAMERA BARCODE & LABEL SCANNER MODAL -->
   <div id="scannerModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 z-[980] hidden">
-    <div class="bg-slate-900 text-white rounded-3xl w-full max-w-sm overflow-hidden border border-slate-700 shadow-2xl">
-      <div class="px-5 py-3.5 flex items-center justify-between border-b border-slate-800">
+    <div class="bg-slate-900 text-white rounded-3xl w-full max-w-sm overflow-hidden border border-slate-700 shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 flex items-center justify-between border-b border-slate-800 shrink-0">
         <div>
-          <h3 id="scannerTitle" class="text-sm font-extrabold">Scan Product Barcode</h3>
-          <p id="scannerSubtitle" class="text-[11px] text-slate-400">Point camera at barcode or QR code</p>
+          <h3 id="scannerTitle" class="text-sm font-extrabold">Scan Barcode &amp; Label</h3>
+          <p id="scannerSubtitle" class="text-[11px] text-slate-400">Auto-reads EAN/QR barcode or capture label text</p>
         </div>
-        <button type="button" onclick="closeBarcodeScanner()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xl leading-none">&times;</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="torchToggleBtn" onclick="toggleCameraTorch()"
+            class="hidden px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 text-[11px] font-bold border border-slate-700">
+            Flash
+          </button>
+          <button type="button" onclick="closeBarcodeScanner()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center text-xl leading-none">&times;</button>
+        </div>
       </div>
 
-      <!-- Camera Viewport -->
-      <div class="p-4">
-        <div class="relative rounded-2xl overflow-hidden bg-black min-h-[240px] flex items-center justify-center border border-slate-700">
+      <!-- Camera Viewport & Label Capture Controls -->
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="relative rounded-2xl overflow-hidden bg-black min-h-[220px] flex items-center justify-center border border-slate-700">
           <div id="barcodeReader" class="w-full"></div>
           <div id="scanLaserOverlay" class="scan-laser-line hidden"></div>
           <div id="scannerStatusMsg" class="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-xs text-slate-300 bg-black/70">
@@ -556,12 +480,90 @@
           </div>
         </div>
 
+        <!-- Dual Action Row: Capture Label OCR + Upload/Snap Photo -->
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="captureLabelBtn" onclick="captureCameraForLabelAndBarcode()"
+            class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"></path>
+              <line x1="7" y1="9" x2="17" y2="9"></line>
+              <line x1="7" y1="13" x2="15" y2="13"></line>
+              <line x1="7" y1="17" x2="12" y2="17"></line>
+            </svg>
+            <span>Read Label (OCR)</span>
+          </button>
+
+          <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span>Photo Scan</span>
+            <input type="file" id="photoScanInput" accept="image/*" capture="environment" onchange="handlePhotoUploadScan(event)" class="hidden">
+          </label>
+        </div>
+
+        <!-- OCR Progress Indicator -->
+        <div id="ocrProgressBox" class="hidden p-2.5 rounded-xl bg-blue-950/70 border border-blue-800 text-xs text-blue-200 flex items-center gap-2.5">
+          <div class="w-4 h-4 border-2 border-blue-400 border-t-white rounded-full animate-spin shrink-0"></div>
+          <span id="ocrProgressText">Reading barcode &amp; label text...</span>
+        </div>
+
+        <!-- Hidden Canvas for Camera Frame Snapshot -->
+        <canvas id="ocrSnapshotCanvas" class="hidden"></canvas>
+
         <!-- Manual Barcode Input Fallback -->
-        <form onsubmit="handleManualBarcodeSubmit(event)" class="mt-3.5 flex gap-2">
-          <input type="text" id="manualBarcodeInput" placeholder="Or type barcode manually..."
+        <form onsubmit="handleManualBarcodeSubmit(event)" class="flex gap-2">
+          <input type="text" id="manualBarcodeInput" placeholder="Or type barcode manually (e.g. 8901030935213)..."
             class="flex-1 px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-mono focus:outline-none focus:border-blue-500">
           <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-bold">Go</button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1B. LABEL & BARCODE SCAN RESULT MODAL -->
+  <div id="labelResultModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 z-[970] hidden">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Label &amp; Barcode Detected</h3>
+        <button type="button" onclick="closeLabelResultModal()" class="text-slate-400 text-2xl leading-none px-1">&times;</button>
+      </div>
+
+      <!-- Detected Barcode & Pack Size -->
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block text-[10px] font-bold uppercase text-slate-400">Barcode</span>
+          <strong id="lrBarcode" class="font-mono text-slate-900 break-all">Not detected</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="block text-[10px] font-bold uppercase text-slate-400">Pack / Unit</span>
+          <strong id="lrPackInfo" class="text-slate-900">-</strong>
+        </div>
+      </div>
+
+      <!-- Matching Items Found in ITEM_MASTER (Checklist Mode) -->
+      <div id="lrMatchesSection" class="hidden space-y-1.5">
+        <div class="text-[11px] font-extrabold uppercase text-emerald-700">Matching Items in Store</div>
+        <div id="lrMatchesList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Suggested Product Name from Label -->
+      <div>
+        <label for="lrSuggestedName" class="block text-xs font-bold text-slate-700 mb-1">Detected Product Name (Editable)</label>
+        <input type="text" id="lrSuggestedName" placeholder="Product name from label"
+          class="w-full px-3 py-2 border-2 border-blue-200 rounded-xl text-sm font-bold focus:outline-none focus:border-blue-600">
+      </div>
+
+      <!-- Tappable OCR Lines so user can pick the best line -->
+      <div id="lrLinesWrap" class="hidden">
+        <span class="block text-[10px] font-bold uppercase text-slate-400 mb-1.5">Tap any label line to use as name:</span>
+        <div id="lrLinesChips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeLabelResultModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" id="lrUseResultBtn" onclick="applyLabelResultAction()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">+ Use / Add Item</button>
       </div>
     </div>
   </div>
@@ -702,9 +704,9 @@
     let html5QrCodeInstance = null;
     let scannerMode = 'checklist'; // 'checklist' | 'itemModal' | 'newItemDirect'
     let isScannerRunning = false;
+    let isTorchOn = false;
     let lastUnmatchedBarcode = '';
-
-    // Initialization
+    let lastScanResult = { barcode: '', suggestedName: '', unit: 'Packet', rawText: '' };
     document.addEventListener('DOMContentLoaded', () => {
       bindEvents();
       checkSavedSession();
@@ -779,17 +781,21 @@
       document.getElementById('manualBarcodeInput').value = '';
 
       if (scannerMode === 'checklist') {
-        titleEl.textContent = 'Scan Product Barcode';
-        subEl.textContent = 'Scan barcode or Item ID QR to add to checklist';
+        titleEl.textContent = 'Scan Barcode & Label';
+        subEl.textContent = 'Auto-scans EAN/QR barcode or tap Read Label (OCR)';
       } else {
-        titleEl.textContent = 'Scan New Item Barcode';
-        subEl.textContent = 'Scan product barcode to attach to Item Master';
+        titleEl.textContent = 'Scan New Item Barcode / Label';
+        subEl.textContent = 'Scan barcode or capture product label to auto-fill';
       }
 
       const statusMsg = document.getElementById('scannerStatusMsg');
       statusMsg.innerHTML = '<span>Starting rear camera...</span>';
       statusMsg.classList.remove('hidden');
       document.getElementById('scanLaserOverlay').classList.add('hidden');
+      document.getElementById('ocrProgressBox').classList.add('hidden');
+      document.getElementById('torchToggleBtn').classList.add('hidden');
+      document.getElementById('photoScanInput').value = '';
+      isTorchOn = false;
       document.getElementById('scannerModal').classList.remove('hidden');
 
       startCameraScanner();
@@ -798,16 +804,33 @@
     function startCameraScanner() {
       if (typeof Html5Qrcode === 'undefined') {
         const statusMsg = document.getElementById('scannerStatusMsg');
-        statusMsg.innerHTML = '<span class="text-amber-300">Scanner library not loaded. Use manual barcode box below.</span>';
+        statusMsg.innerHTML = '<span class="text-amber-300">Scanner library not loaded. Use Photo Scan or manual box below.</span>';
         return;
       }
 
       stopCameraScanner().then(() => {
         try {
-          html5QrCodeInstance = new Html5Qrcode('barcodeReader');
+          // Enable native BarcodeDetector + explicit 1D retail formats (EAN-13, EAN-8, UPC, Code128, QR)
+          const supportedFormats = (typeof Html5QrcodeSupportedFormats !== 'undefined') ? [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.ITF,
+            Html5QrcodeSupportedFormats.QR_CODE
+          ] : undefined;
+
+          html5QrCodeInstance = new Html5Qrcode('barcodeReader', {
+            formatsToSupport: supportedFormats,
+            experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+            verbose: false
+          });
+
           const config = {
             fps: 12,
-            qrbox: { width: 250, height: 140 },
+            qrbox: { width: 260, height: 150 },
             aspectRatio: 1.333
           };
 
@@ -817,270 +840,317 @@
             (decodedText) => {
               handleScannedBarcode(decodedText);
             },
-            () => {} // Ignore per-frame decode errors
+            () => {}
           ).then(() => {
             isScannerRunning = true;
             document.getElementById('scannerStatusMsg').classList.add('hidden');
             document.getElementById('scanLaserOverlay').classList.remove('hidden');
+            checkTorchSupport();
           }).catch(err => {
             const statusMsg = document.getElementById('scannerStatusMsg');
-            statusMsg.innerHTML = `<span class="text-amber-300 font-semibold">Camera unavailable (${escapeHtml(err.message || 'Permission / HTTPS required')}).<br>Type barcode below instead.</span>`;
+            statusMsg.innerHTML = `<span class="text-amber-300 font-semibold">Camera unavailable (${escapeHtml(err.message || 'Permission / HTTPS required')}).<br>Use Photo Scan or type barcode below.</span>`;
           });
         } catch (err) {
           const statusMsg = document.getElementById('scannerStatusMsg');
-          statusMsg.innerHTML = `<span class="text-amber-300">Unable to start camera. Use manual input below.</span>`;
+          statusMsg.innerHTML = `<span class="text-amber-300">Unable to start camera. Use Photo Scan or manual input.</span>`;
         }
       });
     }
 
-    function stopCameraScanner() {
-      return new Promise(resolve => {
-        if (html5QrCodeInstance && isScannerRunning) {
-          isScannerRunning = false;
-          html5QrCodeInstance.stop()
-            .then(() => {
-              try { html5QrCodeInstance.clear(); } catch (e) {}
-              html5QrCodeInstance = null;
-              resolve();
-            })
-            .catch(() => {
-              html5QrCodeInstance = null;
-              resolve();
-            });
-        } else {
-          resolve();
-        }
-      });
-    }
-
-    window.closeBarcodeScanner = function() {
-      document.getElementById('scannerModal').classList.add('hidden');
-      stopCameraScanner();
-    };
-
-    window.handleManualBarcodeSubmit = function(e) {
-      e.preventDefault();
-      const code = document.getElementById('manualBarcodeInput').value.trim();
-      if (!code) return;
-      handleScannedBarcode(code);
-    };
-
-    function handleScannedBarcode(rawCode) {
-      const code = String(rawCode || '').trim();
-      if (!code) return;
-
-      closeBarcodeScanner();
-
-      // Mode A: Scanning inside Add/Edit Item Modal
-      if (scannerMode === 'itemModal') {
-        playScanBeep('success');
-        document.getElementById('modalItemBarcode').value = code;
-        showToast('Barcode captured: ' + code, 'success');
-        document.getElementById('modalItemName').focus();
-        return;
-      }
-
-      // Mode B: Direct "Scan Add" from Item Manager tab
-      if (scannerMode === 'newItemDirect') {
-        const existing = findItemByBarcode(code, allMasterItems);
-        if (existing) {
-          playScanBeep('error');
-          showToast(`Barcode already linked to "${existing.displayName}" (${existing.itemId})`, 'error');
-          openEditItemModal(existing.itemId);
-          return;
-        }
-        playScanBeep('success');
-        openAddItemModal(false, code);
-        return;
-      }
-
-      // Mode C: Scanning on Checklist Screen -> find Active item
-      const matched = findItemByBarcode(code, masterItems);
-      if (matched) {
-        playScanBeep('success');
-        selectItem(matched);
-        showToast(`Scanned: ${matched.displayName}`, 'success');
-      } else {
-        playScanBeep('error');
-        lastUnmatchedBarcode = code;
-        document.getElementById('notFoundCodeText').textContent = code;
-        document.getElementById('notFoundModal').classList.remove('hidden');
-      }
-    }
-
-    function findItemByBarcode(code, list) {
-      const lower = code.toLowerCase();
-      // 1. Exact Barcode match
-      let found = list.find(i => i.barcode && i.barcode.toLowerCase() === lower);
-      if (found) return found;
-      // 2. Exact Item ID match (e.g. ITM004)
-      found = list.find(i => i.itemId.toLowerCase() === lower);
-      if (found) return found;
-      // 3. Exact or substring inside rawItemName
-      found = list.find(i => i.rawItemName.toLowerCase().includes(lower));
-      return found || null;
-    }
-
-    window.closeNotFoundModal = function() {
-      document.getElementById('notFoundModal').classList.add('hidden');
-    };
-
-    window.addNewItemFromScannedCode = function() {
-      const code = lastUnmatchedBarcode;
-      closeNotFoundModal();
-      openAddItemModal(true, code);
-    };
-
-    /* ================= AUTH / LOGIN ================= */
-    function checkSavedSession() {
+    function checkTorchSupport() {
       try {
-        const saved = localStorage.getItem(SESSION_STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.syncCode) {
-            verifyAndLogin(parsed.syncCode, true);
-            return;
-          }
+        if (!html5QrCodeInstance || !isScannerRunning) return;
+        const caps = html5QrCodeInstance.getRunningTrackCameraCapabilities();
+        if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
+          document.getElementById('torchToggleBtn').classList.remove('hidden');
         }
       } catch (e) {}
-      showLoginScreen();
     }
 
-    function showLoginScreen() {
-      authSession = null;
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('loginView').classList.remove('hidden');
-    }
-
-    function showAppShell(storeName) {
-      document.getElementById('headerStoreName').textContent = storeName;
-      document.title = 'Barcode Stock | ' + storeName;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
-    }
-
-    window.toggleSyncCodeVisibility = function() {
-      const inp = document.getElementById('loginSyncCode');
-      const btn = document.getElementById('toggleSyncCodeBtn');
-      inp.type = inp.type === 'password' ? 'text' : 'password';
-      btn.textContent = inp.type === 'password' ? 'Show' : 'Hide';
-    };
-
-    window.handleLoginSubmit = function(e) {
-      e.preventDefault();
-      const syncCode = document.getElementById('loginSyncCode').value.trim();
-      if (!syncCode) return showToast('Please enter Sync Code.', 'error');
-      verifyAndLogin(syncCode, false);
-    };
-
-    function verifyAndLogin(syncCode, isAuto) {
-      const btn = document.getElementById('loginBtn');
-      if (btn) btn.disabled = true;
-      showLoading(isAuto ? 'Restoring session...' : 'Verifying Sync Code...');
-
-      fetch(WEB_APP_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'login', syncCode })
-      })
-        .then(res => res.json())
-        .then(data => {
-          if (btn) btn.disabled = false;
-          hideLoading();
-
-          if (data && data.success) {
-            authSession = { storeName: data.storeName || 'Deepanshu Restaurant', syncCode };
-            try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (e) {}
-
-            staffList = Array.isArray(data.staffList) ? data.staffList : [];
-            allMasterItems = (data.allItems || []).map(normalizeMasterItem);
-            syncActiveItems();
-            populateCategoryDatalist();
-            recentPdfs = data.recentPdfs || [];
-            checklistLogs = data.logs || [];
-
-            showAppShell(authSession.storeName);
-            populateStaffDropdown();
-            populateLogFilters();
-            renderLastPdfBanner();
-            renderRecentPdfsList();
-            renderManageItemsList();
-            renderChecklistLogs();
-
-            if (!isAuto) showToast(data.message || 'Login successful!', 'success');
-          } else {
-            if (isAuto) {
-              try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
-              showLoginScreen();
-            }
-            showToast((data && data.message) || 'Invalid Sync Code.', 'error');
-          }
-        })
-        .catch(err => {
-          if (btn) btn.disabled = false;
-          hideLoading();
-          if (isAuto) showLoginScreen();
-          showToast('Connection error: ' + err.message, 'error');
-        });
-    }
-
-    window.handleLogout = function() {
-      stopCameraScanner();
-      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
-      authSession = null;
-      checklist = [];
-      allMasterItems = [];
-      masterItems = [];
-      recentPdfs = [];
-      checklistLogs = [];
-      document.getElementById('loginSyncCode').value = '';
-      renderChecklist();
-      showLoginScreen();
-      showToast('Logged out.', 'info');
-    };
-
-    function handleAuthErrorIfAny(res) {
-      if (res && res.authError) {
-        showToast(res.message || 'Session expired.', 'error');
-        handleLogout();
-        return true;
+    window.toggleCameraTorch = function() {
+      try {
+        if (!html5QrCodeInstance || !isScannerRunning) return;
+        isTorchOn = !isTorchOn;
+        html5QrCodeInstance.applyVideoConstraints({ advanced: [{ torch: isTorchOn }] });
+        const btn = document.getElementById('torchToggleBtn');
+        btn.textContent = isTorchOn ? 'Flash ON' : 'Flash';
+        btn.className = isTorchOn
+          ? 'px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold'
+          : 'px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-300 text-[11px] font-bold border border-slate-700';
+      } catch (e) {
+        showToast('Flash not supported on this device.', 'error');
       }
-      return false;
-    }
+    };
 
-    function syncActiveItems() {
-      masterItems = allMasterItems.filter(i => (i.status || 'Active').toLowerCase() === 'active');
-    }
-
-    /* ================= STAFF DROPDOWN ================= */
-    function populateStaffDropdown() {
-      const sel = document.getElementById('userNameSelect');
-      const customInp = document.getElementById('customUserName');
-      const prev = sel.value;
-      sel.innerHTML = '';
-
-      if (staffList.length === 0) {
-        sel.classList.add('hidden');
-        customInp.classList.remove('hidden');
+    /* ================= DUAL BARCODE + LABEL OCR ENGINE ================= */
+    window.captureCameraForLabelAndBarcode = async function() {
+      const video = document.querySelector('#barcodeReader video');
+      if (!video || video.readyState < 2) {
+        showToast('Camera not ready. Use "Photo Scan" button instead.', 'error');
         return;
       }
-      sel.classList.remove('hidden');
-      sel.innerHTML = '<option value="">-- Select Staff Name --</option>' +
-        staffList.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') +
-        '<option value="__OTHER__">+ Other (Type manually)</option>';
 
-      if (prev && (staffList.includes(prev) || prev === '__OTHER__')) sel.value = prev;
-      handleStaffSelectChange();
+      const canvas = document.getElementById('ocrSnapshotCanvas');
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) return showToast('Could not capture camera frame.', 'error');
+        const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+        await processImageForBarcodeAndLabel(file);
+      }, 'image/jpeg', 0.92);
+    };
+
+    window.handlePhotoUploadScan = async function(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      await processImageForBarcodeAndLabel(file);
+    };
+
+    async function processImageForBarcodeAndLabel(imageFile) {
+      const progBox = document.getElementById('ocrProgressBox');
+      const progText = document.getElementById('ocrProgressText');
+      const capBtn = document.getElementById('captureLabelBtn');
+      progBox.classList.remove('hidden');
+      if (capBtn) capBtn.disabled = true;
+
+      let detectedBarcode = '';
+
+      try {
+        // Step 1: Try reading 1D/2D Barcode from the captured photo
+        progText.textContent = '1/2 Scanning barcode from photo...';
+        await stopCameraScanner();
+        try {
+          const tempScanner = new Html5Qrcode('barcodeReader');
+          detectedBarcode = await tempScanner.scanFile(imageFile, false);
+          try { tempScanner.clear(); } catch (e) {}
+        } catch (barcodeErr) {
+          // Barcode may not be in frame or too curved; continue to OCR which can also read printed digits!
+        }
+
+        // Step 2: Run Tesseract.js OCR to read product label text
+        progText.textContent = '2/2 Reading product label text (OCR)...';
+        let ocrText = '';
+        if (typeof Tesseract !== 'undefined') {
+          const res = await Tesseract.recognize(imageFile, 'eng', {
+            logger: m => {
+              if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+                progText.textContent = `Reading label... ${Math.round(m.progress * 100)}%`;
+              }
+            }
+          });
+          ocrText = (res && res.data && res.data.text) ? res.data.text : '';
+        }
+
+        // Step 3: Parse label text (extract EAN-13 printed digits if barcode scanner missed, plus product name & unit)
+        const parsed = parseLabelText(ocrText, detectedBarcode);
+
+        // Step 4: Bonus online product name lookup if we got a valid EAN/UPC barcode
+        if (parsed.barcode && (!parsed.suggestedName || parsed.suggestedName.length < 4)) {
+          progText.textContent = 'Checking product details for barcode...';
+          const online = await lookupBarcodeOnline(parsed.barcode);
+          if (online && online.name) {
+            parsed.suggestedName = online.name;
+            if (online.unit && !parsed.packRaw) parsed.unit = online.unit;
+          }
+        }
+
+        progBox.classList.add('hidden');
+        if (capBtn) capBtn.disabled = false;
+        closeBarcodeScanner();
+
+        playScanBeep(parsed.barcode || parsed.suggestedName ? 'success' : 'error');
+        showLabelResultModal(parsed);
+      } catch (err) {
+        progBox.classList.add('hidden');
+        if (capBtn) capBtn.disabled = false;
+        showToast('Scan error: ' + (err.message || 'Could not read image'), 'error');
+      }
     }
 
-    window.handleStaffSelectChange = function() {
-      const sel = document.getElementById('userNameSelect');
-      const customInp = document.getElementById('customUserName');
-      if (sel.value === '__OTHER__') {
-        customInp.classList.remove('hidden');
-        customInp.focus();
+    function parseLabelText(rawText, scannedBarcode) {
+      const text = String(rawText || '');
+      let barcode = String(scannedBarcode || '').trim();
+
+      // Fallback: extract 13-digit Indian EAN barcode (starts with 890) or 12-13 digit barcode printed under bars
+      if (!barcode) {
+        const eanMatch = text.match(/\b(8\s*9\s*0[\d\s]{10,13})\b/) || text.match(/\b(\d[\d\s]{11,13})\b/);
+        if (eanMatch) {
+          const digits = eanMatch[1].replace(/\D/g, '');
+          if (digits.length === 13 || digits.length === 12 || digits.length === 8) {
+            barcode = digits;
+          }
+        }
+      }
+
+      // Extract pack size / weight (e.g. "50 g", "500 ml", "1 kg", "1 L")
+      let packRaw = '';
+      let unit = 'Packet';
+      const weightMatch = text.match(/\b(\d+(?:\.\d+)?)\s*(kg|kgs|g|gm|gms|gram|grams|ml|l|ltr|litre|litres|pcs|pack)\b/i);
+      if (weightMatch) {
+        packRaw = `${weightMatch[1]} ${weightMatch[2]}`;
+        const u = weightMatch[2].toLowerCase();
+        if (u.startsWith('kg')) unit = 'Kg';
+        else if (u === 'l' || u.startsWith('ltr') || u.startsWith('lit')) unit = 'Ltr';
+        else if (u === 'ml') unit = 'Bottle';
+        else if (u === 'pcs') unit = 'Pcs';
+        else unit = 'Packet';
+      }
+
+      // Clean OCR lines & filter out noisy legal/address boilerplate
+      const noiseRegex = /(fssai|lic\.?\s*no|toll\s*free|feedback|query|po\s*box|mumbai|karnataka|tamil\s*nadu|bangalore|hosur|plot\s*no|storage\s*instructions|air-tight|regn\.?\s*no|mfd\.?\s*by|pkg\.?\s*mtrl|huhtamaki|sricity|@|www\.|http|1800-|email|care|consumer|manufactured|packed|address|industrial\s*area|village|dist\.)/i;
+      const lines = text.split(/\r?\n/)
+        .map(l => l.replace(/[^A-Za-z0-9\s&'\-.]/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(l => l.length >= 3 && !/^\d+$/.test(l));
+
+      const cleanLines = [];
+      const seen = {};
+      lines.forEach(l => {
+        const key = l.toLowerCase();
+        if (!seen[key]) {
+          seen[key] = true;
+          cleanLines.push(l);
+        }
+      });
+
+      // Pick best product-like line (non-noise, contains letters)
+      let suggestedName = '';
+      const goodLines = cleanLines.filter(l => !noiseRegex.test(l) && /[A-Za-z]{3,}/.test(l));
+      if (goodLines.length > 0) {
+        // Prefer lines mentioning known product keywords or shorter title-like lines
+        const titleCandidate = goodLines.find(l => l.length >= 4 && l.length <= 36) || goodLines[0];
+        suggestedName = titleCandidate.replace(/\^?COMPARED TO EARLIER\s*/i, '').trim();
+      }
+
+      return {
+        barcode,
+        packRaw,
+        unit,
+        suggestedName,
+        lines: cleanLines.slice(0, 12),
+        rawText: text
+      };
+    }
+
+    async function lookupBarcodeOnline(code) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2500);
+        const res = await fetch(`https://world.openfoodfacts.org/api/v0/product/${encodeURIComponent(code)}.json`, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data && data.status === 1 && data.product) {
+          const name = (data.product.product_name || data.product.brands || '').trim();
+          const qty = (data.product.quantity || '').trim();
+          let unit = 'Packet';
+          if (/kg/i.test(qty)) unit = 'Kg';
+          else if (/ml|l\b|ltr/i.test(qty)) unit = 'Bottle';
+          return { name: qty ? `${name} ${qty}`.trim() : name, unit };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function showLabelResultModal(parsed) {
+      lastScanResult = parsed;
+      document.getElementById('lrBarcode').textContent = parsed.barcode || 'Not detected';
+      document.getElementById('lrPackInfo').textContent = parsed.packRaw ? `${parsed.packRaw} (${parsed.unit})` : parsed.unit;
+      document.getElementById('lrSuggestedName').value = parsed.suggestedName || '';
+
+      // Render tappable OCR line chips
+      const linesWrap = document.getElementById('lrLinesWrap');
+      const chipsEl = document.getElementById('lrLinesChips');
+      if (parsed.lines && parsed.lines.length > 0) {
+        linesWrap.classList.remove('hidden');
+        chipsEl.innerHTML = parsed.lines.map(l => `
+          <button type="button" onclick="document.getElementById('lrSuggestedName').value='${escapeAttr(l)}'"
+            class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 text-[11px] font-semibold border border-slate-200 text-left">
+            ${escapeHtml(l)}
+          </button>`).join('');
       } else {
-        customInp.classList.add('hidden');
+        linesWrap.classList.add('hidden');
+      }
+
+      // Find matching store items by barcode OR label keywords
+      const matchesSection = document.getElementById('lrMatchesSection');
+      const matchesList = document.getElementById('lrMatchesList');
+      const matches = findMatchingItemsFromScan(parsed, scannerMode === 'checklist' ? masterItems : allMasterItems);
+
+      if (matches.length > 0 && scannerMode === 'checklist') {
+        matchesSection.classList.remove('hidden');
+        matchesList.innerHTML = matches.slice(0, 4).map(item => `
+          <button type="button" onclick="selectMatchedItemFromLabel('${escapeAttr(item.itemId)}')"
+            class="w-full p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-left active:bg-emerald-100">
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.displayName)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(item.itemId)} &bull; ${escapeHtml(item.category || 'General')}</div>
+            </div>
+            <span class="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold shrink-0">Select</span>
+          </button>`).join('');
+      } else {
+        matchesSection.classList.add('hidden');
+      }
+
+      const btn = document.getElementById('lrUseResultBtn');
+      btn.textContent = scannerMode === 'itemModal' ? 'Fill Item Form' : '+ Add New Item';
+      document.getElementById('labelResultModal').classList.remove('hidden');
+    }
+
+    function findMatchingItemsFromScan(parsed, list) {
+      const results = [];
+      const seen = {};
+      if (parsed.barcode) {
+        const byCode = findItemByBarcode(parsed.barcode, list);
+        if (byCode) { results.push(byCode); seen[byCode.itemId] = true; }
+      }
+      const rawLower = (parsed.rawText || '').toLowerCase();
+      if (rawLower.length >= 3) {
+        list.forEach(item => {
+          if (seen[item.itemId]) return;
+          const words = item.displayName.toLowerCase().split(/\s+/).filter(w => w.length >= 3);
+          if (words.length > 0 && words.some(w => rawLower.includes(w))) {
+            results.push(item);
+            seen[item.itemId] = true;
+          }
+        });
+      }
+      return results;
+    }
+
+    window.selectMatchedItemFromLabel = function(itemId) {
+      closeLabelResultModal();
+      const item = masterItems.find(i => i.itemId === itemId);
+      if (item) {
+        selectItem(item);
+        showToast(`Selected: ${item.displayName}`, 'success');
+      }
+    };
+
+    window.closeLabelResultModal = function() {
+      document.getElementById('labelResultModal').classList.add('hidden');
+    };
+
+    window.applyLabelResultAction = function() {
+      const chosenName = document.getElementById('lrSuggestedName').value.trim();
+      const code = lastScanResult.barcode || '';
+      const unit = lastScanResult.unit || 'Packet';
+      closeLabelResultModal();
+
+      if (scannerMode === 'itemModal') {
+        if (code) document.getElementById('modalItemBarcode').value = code;
+        if (chosenName && !document.getElementById('modalItemName').value.trim()) {
+          document.getElementById('modalItemName').value = chosenName;
+        }
+        if (unit && !document.getElementById('modalItemUnit').value.trim()) {
+          document.getElementById('modalItemUnit').value = unit;
+        }
+        showToast('Label & barcode filled!', 'success');
+        document.getElementById('modalItemName').focus();
+      } else {
+        openAddItemModal(scannerMode === 'checklist', code, chosenName, unit);
       }
     };
 
@@ -1152,13 +1222,13 @@
             <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold shrink-0">${escapeHtml(item.unit)}</span>
           </li>
         `).join('');
-      }
-      dropdown.classList.remove('hidden');
-    }
-
-    window.selectItemById = function(itemId) {
-      const item = masterItems.find(i => i.itemId === itemId);
-      if (item) selectItem(item);
+    window.addNewItemFromScannedCode = async function() {
+      const code = lastUnmatchedBarcode;
+      closeNotFoundModal();
+      showLoading('Checking product details...');
+      const online = await lookupBarcodeOnline(code);
+      hideLoading();
+      openAddItemModal(true, code, online ? online.name : '', online ? online.unit : '');
     };
 
     function selectItem(item) {
@@ -1495,15 +1565,15 @@
       }).join('');
     }
 
-    window.openAddItemModal = function(autoSelect, prefillBarcode) {
+    window.openAddItemModal = function(autoSelect, prefillBarcode, prefillName, prefillUnit) {
       autoSelectAfterAdd = !!autoSelect;
       document.getElementById('modalEditItemId').value = '';
       document.getElementById('itemModalTitle').textContent = 'Add New Item';
       document.getElementById('modalItemBarcode').value = prefillBarcode || '';
-      document.getElementById('modalItemName').value = '';
+      document.getElementById('modalItemName').value = prefillName || '';
       document.getElementById('modalItemCategory').value = '';
       document.getElementById('modalItemPrevStock').value = '0';
-      document.getElementById('modalItemUnit').value = '';
+      document.getElementById('modalItemUnit').value = prefillUnit || '';
       document.getElementById('modalItemStatus').value = 'Active';
       document.getElementById('saveItemModalBtn').textContent = 'Save Item';
       document.getElementById('itemFormModal').classList.remove('hidden');
