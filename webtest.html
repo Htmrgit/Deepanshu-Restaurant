@@ -453,6 +453,95 @@
             <option value="itemName">Group: By Item Name</option>
             <option value="none">No Grouping (Table)</option>
           </select>
+
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" id="logDateFrom" onchange="onCustomDateFilterChange()" class="px-2.5 py-2 border border-slate-200 rounded-xl text-xs font-medium">
+            <input type="date" id="logDateTo" onchange="onCustomDateFilterChange()" class="px-2.5 py-2 border border-slate-200 rounded-xl text-xs font-medium">
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="quickDateAll" onclick="setQuickDateFilter('all')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white">All Dates</button>
+            <button type="button" id="quickDateToday" onclick="setQuickDateFilter('today')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Today</button>
+            <button type="button" id="quickDate7d" onclick="setQuickDateFilter('7d')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">7 Days</button>
+            <button type="button" id="reqOnlyPill" onclick="toggleReqOnlyFilter()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Req. Only</button>
+          </div>
+        </section>
+
+        <div id="logsEmptyState" class="hidden py-6 text-center text-xs text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200">
+          No log records match your current filters.
+        </div>
+        <div id="logsOutputContainer" class="space-y-2.5"></div>
+      </main>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 6: RECENT / LAST PDFs                                        -->
+      <!-- ================================================================= -->
+      <main id="pdfsView" class="hidden">
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-slate-900">Recent Checklist PDFs</h2>
+            <button type="button" onclick="refreshRecentPdfs()" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-600">Refresh</button>
+          </div>
+          <div id="pdfsEmptyState" class="hidden py-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            No generated PDFs found yet.
+          </div>
+          <div id="pdfHistoryList" class="space-y-2.5"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Sticky Bottom Mobile Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg z-50">
+      <div class="max-w-lg mx-auto grid grid-cols-4">
+        <button type="button" id="navChecklistTab" onclick="openChecklistTab()"
+          class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-blue-600 font-bold text-[11px] border-t-2 border-blue-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+          <span>Checklist</span>
+        </button>
+
+        <button type="button" id="navItemsTab" onclick="openItemsTab()"
+          class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span>Items</span>
+        </button>
+
+        <button type="button" id="navLogsTab" onclick="openLogsTab()"
+          class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Logs</span>
+        </button>
+
+        <button type="button" id="navPdfsTab" onclick="openRecentPdfsTab()"
+          class="flex flex-col items-center justify-center py-2.5 gap-0.5 text-slate-500 font-semibold text-[11px] border-t-2 border-transparent">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span>Last PDFs</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
   <!-- 1. CAMERA BARCODE & LABEL SCANNER MODAL -->
   <div id="scannerModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4 z-[980] hidden">
     <div class="bg-slate-900 text-white rounded-3xl w-full max-w-sm overflow-hidden border border-slate-700 shadow-2xl max-h-[92vh] flex flex-col">
@@ -1154,6 +1243,238 @@
       }
     };
 
+    function stopCameraScanner() {
+      return new Promise((resolve) => {
+        if (html5QrCodeInstance && isScannerRunning) {
+          html5QrCodeInstance.stop().then(() => {
+            isScannerRunning = false;
+            try { html5QrCodeInstance.clear(); } catch (e) {}
+            resolve();
+          }).catch(() => {
+            isScannerRunning = false;
+            resolve();
+          });
+        } else {
+          isScannerRunning = false;
+          resolve();
+        }
+      });
+    }
+
+    window.closeBarcodeScanner = function() {
+      stopCameraScanner();
+      document.getElementById('scannerModal').classList.add('hidden');
+    };
+
+    window.handleManualBarcodeSubmit = function(e) {
+      e.preventDefault();
+      const code = document.getElementById('manualBarcodeInput').value.trim();
+      if (!code) return showToast('Enter a barcode first.', 'error');
+      handleScannedBarcode(code);
+    };
+
+    function findItemByBarcode(code, list) {
+      const q = String(code || '').trim().toLowerCase();
+      if (!q) return null;
+      return list.find(i =>
+        (i.barcode && i.barcode.toLowerCase() === q) ||
+        i.itemId.toLowerCase() === q
+      ) || null;
+    }
+
+    function handleScannedBarcode(decodedText) {
+      const code = String(decodedText || '').trim();
+      if (!code) return;
+      closeBarcodeScanner();
+
+      if (scannerMode === 'itemModal') {
+        playScanBeep('success');
+        document.getElementById('modalItemBarcode').value = code;
+        showToast(`Barcode scanned: ${code}`, 'success');
+        document.getElementById('modalItemName').focus();
+        return;
+      }
+
+      if (scannerMode === 'newItemDirect') {
+        const existing = findItemByBarcode(code, allMasterItems);
+        if (existing) {
+          playScanBeep('error');
+          showToast(`Barcode already belongs to "${existing.displayName}"`, 'error');
+          openEditItemModal(existing.itemId);
+        } else {
+          playScanBeep('success');
+          showToast(`Scanned: ${code}`, 'success');
+          openAddItemModal(false, code);
+        }
+        return;
+      }
+
+      // Checklist Mode
+      const match = findItemByBarcode(code, masterItems);
+      if (match) {
+        playScanBeep('success');
+        selectItem(match);
+        showToast(`Scanned: ${match.displayName}`, 'success');
+      } else {
+        playScanBeep('error');
+        lastUnmatchedBarcode = code;
+        document.getElementById('notFoundCodeText').textContent = code;
+        document.getElementById('notFoundModal').classList.remove('hidden');
+      }
+    }
+
+    window.closeNotFoundModal = function() {
+      document.getElementById('notFoundModal').classList.add('hidden');
+    };
+
+    /* ================= AUTH / LOGIN ================= */
+    function checkSavedSession() {
+      try {
+        const saved = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.syncCode) {
+            verifyAndLogin(parsed.syncCode, true);
+            return;
+          }
+        }
+      } catch (e) {}
+      showLoginScreen();
+    }
+
+    function showLoginScreen() {
+      authSession = null;
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function showAppShell(storeName) {
+      document.getElementById('headerStoreName').textContent = storeName;
+      document.title = 'Barcode Stock | ' + storeName;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+    }
+
+    window.toggleSyncCodeVisibility = function() {
+      const inp = document.getElementById('loginSyncCode');
+      const btn = document.getElementById('toggleSyncCodeBtn');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? 'Show' : 'Hide';
+    };
+
+    window.handleLoginSubmit = function(e) {
+      e.preventDefault();
+      const code = document.getElementById('loginSyncCode').value.trim();
+      if (!code) return showToast('Enter your Sync Code.', 'error');
+      verifyAndLogin(code, false);
+    };
+
+    function verifyAndLogin(syncCode, isAuto) {
+      const btn = document.getElementById('loginBtn');
+      if (btn) btn.disabled = true;
+      showLoading(isAuto ? 'Verifying saved session...' : 'Verifying Sync Code...');
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'login', syncCode: syncCode })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+          if (data && data.success) {
+            authSession = { storeName: data.storeName || 'Deepanshu Restaurant', syncCode };
+            try { localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (e) {}
+
+            staffList = Array.isArray(data.staffList) ? data.staffList : [];
+            allMasterItems = (data.allItems || []).map(normalizeMasterItem);
+            recentPdfs = data.recentPdfs || [];
+            checklistLogs = data.logs || [];
+
+            syncActiveItems();
+            showAppShell(authSession.storeName);
+            populateStaffDropdown();
+            populateCategoryDatalist();
+            populateLogFilters();
+            renderLastPdfBanner();
+            renderRecentPdfsList();
+            renderManageItemsList();
+            renderChecklistLogs();
+            if (!isAuto) showToast(data.message || 'Login successful!', 'success');
+          } else {
+            if (isAuto) {
+              try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+              showLoginScreen();
+            }
+            showToast((data && data.message) || 'Invalid Sync Code.', 'error');
+          }
+        })
+        .catch(err => {
+          if (btn) btn.disabled = false;
+          hideLoading();
+          if (isAuto) showLoginScreen();
+          showToast('Connection error: ' + err.message, 'error');
+        });
+    }
+
+    window.handleLogout = function() {
+      stopCameraScanner();
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+      authSession = null;
+      checklist = [];
+      allMasterItems = [];
+      masterItems = [];
+      recentPdfs = [];
+      checklistLogs = [];
+      document.getElementById('loginSyncCode').value = '';
+      renderChecklist();
+      showLoginScreen();
+      showToast('Logged out.', 'info');
+    };
+
+    function handleAuthErrorIfAny(res) {
+      if (res && res.authError) {
+        showToast(res.message || 'Session expired.', 'error');
+        handleLogout();
+        return true;
+      }
+      return false;
+    }
+
+    function syncActiveItems() {
+      masterItems = allMasterItems.filter(i => (i.status || 'Active').toLowerCase() === 'active');
+    }
+
+    /* ================= STAFF DROPDOWN ================= */
+    function populateStaffDropdown() {
+      const sel = document.getElementById('userNameSelect');
+      const customInp = document.getElementById('customUserName');
+      const prev = sel.value;
+      sel.innerHTML = '';
+
+      if (staffList.length === 0) {
+        sel.classList.add('hidden');
+        customInp.classList.remove('hidden');
+        return;
+      }
+
+      sel.classList.remove('hidden');
+      sel.innerHTML = '<option value="">-- Select Staff Name --</option>' +
+        staffList.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('') +
+        '<option value="__OTHER__">+ Other (Type manually)</option>';
+
+      if (prev && (staffList.includes(prev) || prev === '__OTHER__')) sel.value = prev;
+      handleStaffSelectChange();
+    }
+
+    window.handleStaffSelectChange = function() {
+      const sel = document.getElementById('userNameSelect');
+      const customInp = document.getElementById('customUserName');
+      customInp.classList.toggle('hidden', sel.value !== '__OTHER__');
+      if (sel.value === '__OTHER__') customInp.focus();
+    };
+
     function getSelectedUserName() {
       const sel = document.getElementById('userNameSelect');
       const customInp = document.getElementById('customUserName');
@@ -1222,6 +1543,15 @@
             <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-[11px] font-bold shrink-0">${escapeHtml(item.unit)}</span>
           </li>
         `).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    window.selectItemById = function(itemId) {
+      const item = masterItems.find(i => i.itemId === itemId);
+      if (item) selectItem(item);
+    };
+
     window.addNewItemFromScannedCode = async function() {
       const code = lastUnmatchedBarcode;
       closeNotFoundModal();
